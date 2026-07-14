@@ -1,0 +1,99 @@
+[
+  {
+    "id": "preset_8fold_basic",
+    "name": "8-Point Star — Classic",
+    "thumbnail": "8fold_basic",
+    "description": "Classic 8-fold star with parallel laterals, collinear terminals",
+    "objects": [],
+    "params": {
+      "n": 8, "d": 3, "r": 120,
+      "lateralType": "parallel", "terminalType": "collinear",
+      "interlaceMode": "interlaced"
+    },
+    "symmetry": { "n": 4, "interlaced": true }
+  },
+  {
+    "id": "preset_6fold_hexagonal",
+    "name": "6-Point Star — Hexagonal",
+    "thumbnail": "6fold_hex",
+    "description": "6-fold star used in hexagonal tilings",
+    "params": {
+      "n": 6, "d": 2, "r": 100,
+      "lateralType": "parallel", "terminalType": "collinear",
+      "interlaceMode": "interlaced"
+    },
+    "symmetry": { "n": 6, "interlaced": true }
+  },
+  {
+    "id": "preset_10fold_penrose",
+    "name": "10-Point Star — Decagonal",
+    "thumbnail": "10fold",
+    "description": "10-fold star found in Alhambra and Topkapi patterns",
+    "params": {
+      "n": 10, "d": 4, "r": 140,
+      "lateralType": "convergent", "terminalType": "collinear",
+      "interlaceMode": "interlaced"
+    },
+    "symmetry": { "n": 5, "interlaced": true }
+  },
+  {
+    "id": "preset_12fold_girih",
+    "name": "12-Point Star — Girih",
+    "thumbnail": "12fold_girih",
+    "description": "12-fold star used in Girih tile system",
+    "params": {
+      "n": 12, "d": 5, "r": 160,
+      "lateralType": "parallel", "terminalType": "collinear",
+      "interlaceMode": "interlaced"
+    },
+    "symmetry": { "n": 6, "interlaced": false }
+  },
+  {
+    "id": "preset_5fold_pentagon",
+    "name": "5-Point Star — Pentagonal",
+    "thumbnail": "5fold",
+    "description": "5-fold star, basis for Penrose-like patterns",
+    "params": {
+      "n": 5, "d": 2, "r": 110,
+      "lateralType": "parallel", "terminalType": "acute",
+      "interlaceMode": "outlined"
+    },
+    "symmetry": { "n": 5, "interlaced": false }
+  },
+  {
+    "id": "preset_7fold_heptagonal",
+    "name": "7-Point Star — Heptagonal",
+    "thumbnail": "7fold",
+    "description": "Rare 7-fold star, found in some Anatolian patterns",
+    "params": {
+      "n": 7, "d": 3, "r": 120,
+      "lateralType": "parallel", "terminalType": "collinear",
+      "interlaceMode": "interlaced"
+    },
+    "symmetry": { "n": 7, "interlaced": true }
+  },
+  {
+    "id": "preset_16fold",
+    "name": "16-Point Star — Complex",
+    "thumbnail": "16fold",
+    "description": "16-fold star for advanced patterns",
+    "params": {
+      "n": 16, "d": 7, "r": 180,
+      "lateralType": "convergent", "terminalType": "collinear",
+      "interlaceMode": "interlaced"
+    },
+    "symmetry": { "n": 4, "interlaced": true }
+  },
+  {
+    "id": "preset_4fold_square",
+    "name": "4-Point Star — Square",
+    "thumbnail": "4fold",
+    "description": "Simple 4-fold star for square grid tilings",
+    "params": {
+      "n": 4, "d": 1.5, "r": 80,
+      "lateralType": "parallel", "terminalType": "collinear",
+      "interlaceMode": "plain"
+    },
+    "symmetry": { "n": 4, "interlaced": false }
+  }
+]

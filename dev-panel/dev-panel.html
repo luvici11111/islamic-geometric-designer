@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<title>Dev Panel — Islamic Designer</title>
+<style>
+:root {
+  --bg-0:#0d1117; --bg-1:#161b22; --bg-2:#1e2533; --bg-3:#252d3a;
+  --border:#30363d; --text-1:#e6edf3; --text-2:#8b949e;
+  --accent:#c9a84c; --accent-2:#4a90d9;
+  --success:#2ecc71; --danger:#e74c3c; --warn:#f59e0b;
+  --font:'Segoe UI',system-ui,sans-serif;
+  --mono:'Fira Code','Consolas',monospace;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--font);background:var(--bg-0);color:var(--text-1);font-size:13px}
+
+/* ── Tab bar ── */
+#tab-bar{display:flex;background:var(--bg-1);border-bottom:1px solid var(--border);padding:0 8px;height:38px;align-items:flex-end}
+.tab{padding:8px 14px;cursor:pointer;border-radius:6px 6px 0 0;border:1px solid transparent;border-bottom:none;font-size:12px;color:var(--text-2);margin-right:2px;transition:all .15s;background:transparent;user-select:none}
+.tab:hover{color:var(--text-1);background:var(--bg-3)}
+.tab.active{color:var(--text-1);background:var(--bg-0);border-color:var(--border)}
+
+/* ── Tab panels ── */
+#tab-content{width:100%;height:calc(100% - 38px);overflow:hidden}
+.tab-panel{display:none;width:100%;height:100%}
+.tab-panel.active{display:flex;flex-direction:column}
+
+/* ══ LOG ══ */
+#log-toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg-1);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+.log-filter-btn{padding:3px 10px;border-radius:12px;cursor:pointer;font-size:11px;font-weight:600;border:1px solid transparent;transition:all .15s;background:transparent}
+.log-filter-btn[data-level="INFO"]{color:var(--text-2);border-color:var(--border)}
+.log-filter-btn[data-level="WARN"]{color:var(--warn);border-color:var(--warn)}
+.log-filter-btn[data-level="ERROR"]{color:var(--danger);border-color:var(--danger)}
+.log-filter-btn[data-level="DEBUG"]{color:var(--accent-2);border-color:var(--accent-2)}
+.log-filter-btn.active{opacity:1}
+.log-filter-btn:not(.active){opacity:.3}
+#log-search{flex:1;min-width:120px;background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);border-radius:6px;padding:3px 8px;font-size:11px}
+.log-btn{padding:3px 10px;background:var(--bg-3);border:1px solid var(--border);color:var(--text-2);border-radius:5px;cursor:pointer;font-size:11px}
+.log-btn:hover{background:var(--bg-2);color:var(--text-1)}
+.log-btn-copy{border-color:var(--accent-2);color:var(--accent-2)}
+.log-btn-copy:hover{background:rgba(74,144,217,.15)}
+#log-list{flex:1;overflow-y:auto;font-family:var(--mono);font-size:11px;padding:4px 0;background:var(--bg-0)}
+.log-entry{display:flex;gap:8px;padding:2px 10px;border-bottom:1px solid rgba(255,255,255,.03);line-height:1.6;cursor:default}
+.log-entry:hover{background:var(--bg-2)}
+.log-ts{color:var(--text-2);white-space:nowrap;flex-shrink:0;font-size:10px;padding-top:1px}
+.log-lvl{font-weight:700;flex-shrink:0;width:45px}
+.log-src{color:var(--accent);flex-shrink:0;width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-msg{color:var(--text-1);word-break:break-all;flex:1}
+.lvl-INFO{color:var(--text-2)}.lvl-WARN{color:var(--warn)}.lvl-ERROR{color:var(--danger)}.lvl-DEBUG{color:var(--accent-2)}
+#log-count{font-size:11px;color:var(--text-2);padding:0 4px;white-space:nowrap}
+#log-status{padding:4px 10px;font-size:10px;color:var(--text-2);background:var(--bg-1);border-top:1px solid var(--border);flex-shrink:0;font-family:var(--mono)}
+
+/* ══ CODE EDITOR ══ */
+#tab-code{flex-direction:row!important}
+#file-tree{width:210px;background:var(--bg-1);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;display:flex;flex-direction:column}
+#file-tree-toolbar{padding:6px 8px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:4px;flex-shrink:0}
+#file-tree-toolbar span{flex:1;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-2);font-weight:600}
+.ftree-btn{padding:2px 7px;font-size:10px;border-radius:4px;cursor:pointer;border:1px solid var(--border);background:var(--bg-3);color:var(--text-2)}
+.ftree-btn:hover{color:var(--text-1);background:var(--bg-2)}
+#export-toolbar{display:none;padding:5px 10px;gap:6px;align-items:center;background:rgba(74,144,217,.1);border-bottom:1px solid var(--accent-2);flex-shrink:0}
+body.export-mode #export-toolbar{display:flex}
+#export-selected-count{font-size:11px;color:var(--accent-2);flex:1;font-family:var(--mono)}
+#file-tree-body{flex:1;overflow-y:auto;padding:4px 0}
+.ftree-folder{user-select:none}
+.ftree-folder-header{display:flex;align-items:center;gap:4px;padding:3px 8px;cursor:pointer;font-size:11px;color:var(--text-2);font-family:var(--mono);transition:background .1s}
+.ftree-folder-header:hover{background:var(--bg-3);color:var(--text-1)}
+.ftree-folder-arrow{font-size:9px;width:12px;flex-shrink:0;transition:transform .15s}
+.ftree-folder.open>.ftree-folder-header .ftree-folder-arrow{transform:rotate(90deg)}
+.ftree-folder-name{color:var(--accent-2);font-weight:500}
+.ftree-folder-children{padding-left:14px;display:none}
+.ftree-folder.open>.ftree-folder-children{display:block}
+.ftree-file{display:flex;align-items:center;gap:4px;padding:3px 8px 3px 20px;cursor:pointer;font-size:11px;color:var(--text-2);font-family:var(--mono);transition:background .1s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ftree-file:hover{background:var(--bg-3);color:var(--text-1)}
+.ftree-file.active{background:rgba(74,144,217,.15);color:var(--accent)}
+.ftree-file-icon{font-size:10px;flex-shrink:0}
+.ftree-file-check{display:none;accent-color:var(--accent-2);margin-right:2px;flex-shrink:0;cursor:pointer}
+body.export-mode .ftree-file-check{display:inline-block}
+body.export-mode .ftree-file-icon{display:none}
+
+#code-right{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#code-toolbar{display:flex;align-items:center;gap:6px;padding:5px 10px;background:var(--bg-1);border-bottom:1px solid var(--border);flex-shrink:0;flex-wrap:wrap}
+#code-filename{flex:1;font-size:11px;font-family:var(--mono);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:80px}
+.code-btn{padding:3px 10px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600;border:1px solid;transition:all .15s;white-space:nowrap;flex-shrink:0}
+.code-btn-apply{background:var(--accent);border-color:var(--accent);color:#000}
+.code-btn-copy{background:var(--bg-3);border-color:var(--accent-2);color:var(--accent-2)}
+.code-btn-reload{background:var(--bg-3);border-color:var(--border);color:var(--text-2)}
+.code-btn:disabled{opacity:.35;cursor:default}
+.code-btn-apply:not(:disabled):hover{opacity:.85}
+.code-btn-copy:not(:disabled):hover{background:rgba(74,144,217,.15)}
+.code-btn-reload:hover{background:var(--bg-2);color:var(--text-1)}
+
+/* find bar */
+#find-bar{display:none;align-items:center;gap:6px;padding:5px 10px;background:var(--bg-2);border-bottom:1px solid var(--border);flex-shrink:0}
+#find-bar.show{display:flex}
+#find-input,#replace-input{background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);border-radius:5px;padding:3px 8px;font-size:11px;font-family:var(--mono);width:150px}
+#find-input:focus,#replace-input:focus{outline:none;border-color:var(--accent-2)}
+#find-input.no-match{border-color:var(--danger)}
+#find-input.has-match{border-color:var(--success)}
+.find-btn{padding:2px 8px;border-radius:4px;cursor:pointer;font-size:11px;border:1px solid var(--border);background:var(--bg-3);color:var(--text-2);white-space:nowrap}
+.find-btn:hover{color:var(--text-1);background:var(--bg-2)}
+.find-btn.primary{border-color:var(--accent);color:var(--accent)}
+.find-btn.primary:hover{background:rgba(201,168,76,.12)}
+#find-count{font-size:10px;color:var(--text-2);font-family:var(--mono);min-width:60px}
+#find-close{margin-left:auto;background:none;border:none;color:var(--text-2);cursor:pointer;font-size:16px;line-height:1;padding:0 2px}
+#find-close:hover{color:var(--danger)}
+.find-opt{font-size:11px;color:var(--text-2);display:flex;align-items:center;gap:3px;cursor:pointer;user-select:none}
+
+/* code editor area with line numbers */
+#code-editor-wrap{flex:1;display:flex;overflow:hidden;position:relative}
+#line-numbers{width:42px;background:var(--bg-1);border-right:1px solid var(--border);font-family:var(--mono);font-size:12px;line-height:1.65;color:var(--text-2);padding:10px 6px 10px 0;text-align:right;overflow:hidden;user-select:none;flex-shrink:0;white-space:pre}
+#code-area{flex:1;background:var(--bg-0);border:none;resize:none;color:var(--text-1);font-family:var(--mono);font-size:12px;line-height:1.65;padding:10px 14px;outline:none;overflow-y:auto;tab-size:2}
+#code-status{padding:3px 10px;font-size:10px;font-family:var(--mono);color:var(--text-2);background:var(--bg-1);border-top:1px solid var(--border);flex-shrink:0;display:flex;gap:12px;align-items:center}
+#code-lines{margin-left:auto}
+
+/* history popover */
+#history-popover{display:none;position:absolute;right:8px;top:38px;width:280px;background:var(--bg-1);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.5);max-height:320px;flex-direction:column;z-index:500}
+#history-popover.show{display:flex}
+#history-header{padding:7px 10px;border-bottom:1px solid var(--border);font-size:11px;font-weight:600;display:flex;align-items:center;gap:6px}
+#history-header span{flex:1}
+#history-close{background:none;border:none;color:var(--text-2);cursor:pointer;font-size:14px}
+#history-close:hover{color:var(--danger)}
+#history-list{flex:1;overflow-y:auto}
+.history-item{padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;user-select:none}
+.history-item:hover{background:var(--bg-3)}
+.history-item.current{border-left:2px solid var(--accent);background:rgba(201,168,76,.06)}
+.hi-file{font-size:10px;color:var(--text-2);font-family:var(--mono)}
+.hi-ts{font-size:10px;color:var(--text-2);float:right}
+.hi-label{font-size:12px;margin-top:1px}
+
+/* ══ TOOL MANAGER ══ */
+#tab-tools{flex-direction:row!important}
+#tool-list-panel{width:230px;background:var(--bg-1);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#tool-list-header{padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px}
+#tool-list-header span{flex:1;font-size:10px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px}
+#btn-add-tool{padding:3px 10px;background:var(--accent);border:none;border-radius:5px;color:#000;font-size:11px;font-weight:600;cursor:pointer}
+#btn-add-tool:hover{opacity:.85}
+#tool-list-items{flex:1;overflow-y:auto}
+.tool-list-item{display:flex;align-items:center;gap:6px;padding:5px 10px;border-bottom:1px solid rgba(255,255,255,.04);cursor:pointer;user-select:none}
+.tool-list-item:hover{background:var(--bg-3)}
+.tool-list-item.active{background:rgba(201,168,76,.1);border-left:2px solid var(--accent)}
+.tl-key{font-family:var(--mono);font-size:11px;color:var(--accent);min-width:16px;flex-shrink:0}
+.tl-name{flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tl-status{font-size:10px;padding:1px 6px;border-radius:8px;flex-shrink:0}
+.tl-status.ok{background:rgba(46,204,113,.2);color:var(--success)}
+.tl-status.err{background:rgba(231,76,60,.2);color:var(--danger)}
+#tool-edit-panel{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#tool-edit-header{padding:7px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--bg-1);flex-shrink:0}
+#tool-edit-title{flex:1;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tool-edit-body{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#tool-form{background:var(--bg-1);border-bottom:1px solid var(--border);padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;flex-shrink:0}
+#tool-form.hidden{display:none}
+.tf-group{display:flex;flex-direction:column;gap:3px}
+.tf-group.full{grid-column:1/-1}
+.tf-label{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--text-2);font-weight:600}
+.tf-input{background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);border-radius:5px;padding:4px 8px;font-size:12px;font-family:var(--font);transition:border-color .15s}
+.tf-input:focus{outline:none;border-color:var(--accent-2)}
+.tf-input.err{border-color:var(--danger)}
+select.tf-input{cursor:pointer}
+#tool-icon-row{display:flex;gap:8px;align-items:flex-start}
+#tf-icon{flex:1;background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);border-radius:5px;padding:4px 8px;font-size:11px;font-family:var(--mono);resize:none;height:54px;tab-size:2}
+#tf-icon:focus{outline:none;border-color:var(--accent-2)}
+#tool-icon-preview{width:40px;height:40px;background:var(--bg-3);border:1px solid var(--border);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--text-1)}
+#tool-icon-preview svg{width:20px;height:20px}
+#tool-validation{padding:4px 12px;font-size:11px;font-family:var(--mono);background:var(--bg-1);border-bottom:1px solid var(--border);flex-shrink:0;min-height:24px;display:flex;align-items:center;gap:6px}
+#tool-validation.ok{color:var(--success)}
+#tool-validation.err{color:var(--danger)}
+#tool-validation.warn{color:var(--warn)}
+#tool-code-area{flex:1;background:var(--bg-0);border:none;resize:none;color:var(--text-1);font-family:var(--mono);font-size:12px;line-height:1.65;padding:10px 14px;outline:none;overflow-y:auto;tab-size:2}
+
+/* ══ ALGO ══ */
+#tab-algo{flex-direction:row!important}
+#algo-list{width:200px;background:var(--bg-1);border-right:1px solid var(--border);overflow-y:auto;flex-shrink:0;padding:6px 0}
+.algo-item{padding:6px 12px;cursor:pointer;font-size:12px;font-family:var(--mono);color:var(--text-2);user-select:none}
+.algo-item:hover{background:var(--bg-3);color:var(--text-1)}
+.algo-item.active{background:rgba(201,168,76,.12);color:var(--accent)}
+#algo-right{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#algo-toolbar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg-1);border-bottom:1px solid var(--border);flex-shrink:0}
+#algo-filename{flex:1;font-size:12px;font-family:var(--mono);color:var(--text-2)}
+#algo-code{flex:1;background:var(--bg-0);border:none;resize:none;color:var(--text-1);font-family:var(--mono);font-size:12px;line-height:1.65;padding:10px 14px;outline:none;overflow-y:auto;tab-size:2}
+#algo-test-output{height:110px;background:var(--bg-1);border-top:1px solid var(--border);font-family:var(--mono);font-size:11px;color:var(--text-2);padding:6px 10px;overflow-y:auto;flex-shrink:0;white-space:pre-wrap}
+
+/* ══ PLUGINS ══ */
+#tab-plugins{flex-direction:row!important}
+#plugin-list{width:220px;background:var(--bg-1);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#plugin-list-header{padding:8px 10px;border-bottom:1px solid var(--border)}
+#plugin-list-header h3{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text-2)}
+#plugin-items{flex:1;overflow-y:auto}
+.plugin-item{display:flex;align-items:center;gap:6px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.04)}
+.plugin-name{flex:1;font-size:12px}
+.plugin-toggle{cursor:pointer;font-size:18px;user-select:none;line-height:1}
+.plugin-toggle.on{color:var(--success)}
+.plugin-toggle.off{color:var(--border)}
+#plugin-right{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#plugin-paste-area{flex:1;background:var(--bg-0);border:none;resize:none;color:var(--text-1);font-family:var(--mono);font-size:12px;line-height:1.65;padding:10px 14px;outline:none;overflow-y:auto;tab-size:2}
+#plugin-toolbar{padding:6px 10px;display:flex;gap:8px;align-items:center;background:var(--bg-1);border-bottom:1px solid var(--border);flex-shrink:0}
+#plugin-status{padding:4px 10px;font-size:11px;color:var(--text-2);background:var(--bg-1);border-top:1px solid var(--border);flex-shrink:0}
+
+/* ══ AI CONTEXT ══ */
+#tab-ai{flex-direction:row!important}
+#ai-file-panel{width:230px;background:var(--bg-1);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0}
+#ai-file-header{padding:7px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;flex-shrink:0}
+#ai-file-header span{flex:1;font-size:10px;font-weight:600;color:var(--text-2);text-transform:uppercase;letter-spacing:.5px}
+.ai-hdr-btn{padding:2px 8px;font-size:10px;border-radius:4px;cursor:pointer;border:1px solid var(--border);background:var(--bg-3);color:var(--text-2)}
+.ai-hdr-btn:hover{color:var(--text-1);background:var(--bg-2)}
+#ai-file-list{flex:1;overflow-y:auto;padding:4px 0}
+.ai-file-row{display:flex;align-items:center;gap:6px;padding:3px 10px;cursor:pointer;user-select:none}
+.ai-file-row:hover{background:var(--bg-3)}
+.ai-file-row input[type=checkbox]{accent-color:var(--accent-2);flex-shrink:0;cursor:pointer}
+.ai-file-label{font-size:11px;font-family:var(--mono);color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ai-file-row:hover .ai-file-label{color:var(--text-1)}
+.ai-file-row.checked .ai-file-label{color:var(--accent-2)}
+.ai-section-header{padding:5px 10px 2px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text-2);background:var(--bg-0);border-bottom:1px solid var(--border)}
+#ai-selected-count{padding:4px 10px;font-size:10px;color:var(--text-2);border-top:1px solid var(--border);flex-shrink:0;font-family:var(--mono)}
+#ai-right{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+#ai-toolbar{padding:6px 10px;background:var(--bg-1);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap}
+#ai-toolbar span{font-size:11px;color:var(--text-2);margin-right:2px}
+.ai-btn{padding:4px 12px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600;border:1px solid;transition:all .15s;white-space:nowrap}
+.ai-btn-primary{background:var(--accent);border-color:var(--accent);color:#000}
+.ai-btn-primary:hover{opacity:.85}
+.ai-btn-secondary{background:var(--bg-3);border-color:var(--accent-2);color:var(--accent-2)}
+.ai-btn-secondary:hover{background:rgba(74,144,217,.15)}
+.ai-btn-export{background:var(--bg-3);border-color:var(--border);color:var(--text-2)}
+.ai-btn-export:hover{border-color:var(--success);color:var(--success);background:rgba(46,204,113,.08)}
+#ai-body{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#ai-context-label,#ai-request-label,#ai-output-label{padding:5px 12px 3px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--text-2);background:var(--bg-1);border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:8px}
+#ai-context-label span,#ai-request-label span{flex:1}
+#ai-context{height:80px;background:var(--bg-2);border:none;border-bottom:1px solid var(--border);resize:none;color:var(--text-1);font-family:var(--font);font-size:12px;line-height:1.6;padding:8px 12px;outline:none;flex-shrink:0}
+#ai-request{height:70px;background:var(--bg-2);border:none;border-bottom:1px solid var(--border);resize:none;color:var(--text-1);font-family:var(--font);font-size:12px;line-height:1.6;padding:8px 12px;outline:none;flex-shrink:0}
+#ai-char-count{font-size:10px;color:var(--text-2);font-family:var(--mono);margin-left:auto}
+#ai-output{flex:1;background:var(--bg-0);border:none;resize:none;color:var(--text-1);font-family:var(--mono);font-size:11px;line-height:1.6;padding:10px 12px;outline:none;overflow-y:auto;tab-size:2;white-space:pre-wrap}
+#ai-status{padding:4px 10px;font-size:10px;color:var(--text-2);font-family:var(--mono);background:var(--bg-1);border-top:1px solid var(--border);flex-shrink:0}
+
+/* ══ DIFF MODAL ══ */
+#diff-modal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.7);align-items:center;justify-content:center}
+#diff-modal.show{display:flex}
+#diff-box{background:var(--bg-1);border:1px solid var(--border);border-radius:10px;width:80vw;max-width:900px;height:75vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+#diff-header{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+#diff-title{flex:1;font-size:13px;font-weight:600}
+#diff-stats{font-size:11px;font-family:var(--mono);color:var(--text-2)}
+.diff-btn{padding:4px 12px;border-radius:5px;cursor:pointer;font-size:11px;font-weight:600;border:1px solid;transition:all .15s}
+.diff-btn-apply{background:var(--success);border-color:var(--success);color:#000}
+.diff-btn-cancel{background:var(--bg-3);border-color:var(--border);color:var(--text-2)}
+.diff-btn-apply:hover{opacity:.85}
+.diff-btn-cancel:hover{color:var(--text-1)}
+#diff-content{flex:1;overflow-y:auto;font-family:var(--mono);font-size:11px;line-height:1.6}
+.diff-line{display:flex;min-height:18px}
+.diff-ln{width:44px;text-align:right;padding:0 8px;color:var(--text-2);font-size:10px;flex-shrink:0;user-select:none;border-right:1px solid var(--border)}
+.diff-text{padding:0 10px;flex:1;white-space:pre-wrap;word-break:break-all}
+.diff-add{background:rgba(46,204,113,.12);color:var(--success)}
+.diff-add .diff-ln{background:rgba(46,204,113,.15)}
+.diff-del{background:rgba(231,76,60,.12);color:var(--danger)}
+.diff-del .diff-ln{background:rgba(231,76,60,.15)}
+.diff-ctx{color:var(--text-2)}
+.diff-hunk{padding:2px 10px;background:rgba(74,144,217,.1);color:var(--accent-2);font-size:10px;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+
+/* ══ SEARCH MODAL ══ */
+#search-modal{display:none;position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.65);align-items:flex-start;justify-content:center;padding-top:80px}
+#search-modal.show{display:flex}
+#search-box{background:var(--bg-1);border:1px solid var(--border);border-radius:10px;width:680px;max-height:70vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+#search-input-row{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--border);flex-shrink:0}
+#search-global-input{flex:1;background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);border-radius:6px;padding:6px 10px;font-size:13px;font-family:var(--mono)}
+#search-global-input:focus{outline:none;border-color:var(--accent-2)}
+#search-close-btn{background:none;border:none;color:var(--text-2);cursor:pointer;font-size:18px;line-height:1}
+#search-close-btn:hover{color:var(--danger)}
+#search-options{padding:5px 14px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;gap:12px;align-items:center}
+.search-opt{font-size:11px;color:var(--text-2);display:flex;align-items:center;gap:4px;cursor:pointer}
+.search-opt input{accent-color:var(--accent-2);cursor:pointer}
+#search-status{font-size:11px;color:var(--text-2);margin-left:auto;font-family:var(--mono)}
+#search-results{flex:1;overflow-y:auto}
+.sr-file-group{border-bottom:1px solid var(--border)}
+.sr-file-header{padding:6px 12px;background:var(--bg-2);font-size:11px;font-family:var(--mono);color:var(--accent-2);cursor:pointer;display:flex;align-items:center;gap:6px;user-select:none;position:sticky;top:0}
+.sr-file-header:hover{background:var(--bg-3)}
+.sr-match-count{margin-left:auto;font-size:10px;color:var(--text-2)}
+.sr-match{padding:4px 12px 4px 24px;cursor:pointer;display:flex;gap:8px;align-items:flex-start}
+.sr-match:hover{background:var(--bg-3)}
+.sr-ln{font-family:var(--mono);font-size:10px;color:var(--text-2);min-width:32px;flex-shrink:0}
+.sr-text{font-family:var(--mono);font-size:11px;color:var(--text-2);flex:1;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.sr-text mark{background:rgba(201,168,76,.35);color:var(--accent);border-radius:2px}
+
+/* ══ CONTEXT MENU ══ */
+#ctx-menu{position:fixed;z-index:9000;background:var(--bg-3);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);padding:4px 0;min-width:160px;display:none}
+#ctx-menu.show{display:block}
+.ctx-item{padding:6px 14px;font-size:12px;cursor:pointer;user-select:none;display:flex;align-items:center;gap:8px}
+.ctx-item:hover{background:var(--bg-2);color:var(--text-1)}
+.ctx-item.danger{color:var(--danger)}
+.ctx-item.danger:hover{background:rgba(231,76,60,.12)}
+.ctx-sep{height:1px;background:var(--border);margin:3px 0}
+
+/* ── Inline rename input ── */
+.ftree-rename-input{background:var(--bg-3);border:1px solid var(--accent-2);color:var(--text-1);border-radius:3px;padding:1px 5px;font-size:11px;font-family:var(--mono);width:calc(100% - 28px);outline:none}
+
+/* ── New file/folder modal ── */
+#new-item-modal{display:none;position:fixed;inset:0;z-index:9500;background:rgba(0,0,0,.6);align-items:center;justify-content:center}
+#new-item-modal.show{display:flex}
+#new-item-box{background:var(--bg-1);border:1px solid var(--border);border-radius:10px;width:380px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px}
+#new-item-title{font-size:13px;font-weight:600;color:var(--text-1)}
+#new-item-subtitle{font-size:11px;color:var(--text-2);margin-top:-6px}
+#new-item-input{background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);border-radius:6px;padding:8px 12px;font-size:13px;font-family:var(--mono);outline:none;transition:border-color .15s}
+#new-item-input:focus{border-color:var(--accent-2)}
+#new-item-input.err{border-color:var(--danger)}
+#new-item-hint{font-size:10px;color:var(--text-2);font-family:var(--mono);min-height:14px}
+#new-item-btns{display:flex;gap:8px;justify-content:flex-end}
+.ni-btn{padding:6px 18px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;border:1px solid;transition:all .15s}
+.ni-btn-ok{background:var(--accent);border-color:var(--accent);color:#000}
+.ni-btn-ok:hover{opacity:.85}
+.ni-btn-cancel{background:var(--bg-3);border-color:var(--border);color:var(--text-2)}
+.ni-btn-cancel:hover{color:var(--text-1)}
+
+/* ══ SHARED ══ */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg-1)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text-2)}
+textarea:focus{outline:none}
+button{font-family:var(--font)}
+.spin{display:inline-block;width:12px;height:12px;border:2px solid var(--border);border-top-color:var(--accent-2);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#toast{position:fixed;bottom:20px;right:20px;z-index:9999;background:var(--bg-3);border:1px solid var(--border);color:var(--text-1);padding:8px 16px;border-radius:8px;font-size:12px;font-family:var(--mono);transform:translateY(60px);opacity:0;transition:all .25s ease;pointer-events:none}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{border-color:var(--success);color:var(--success)}
+#toast.err{border-color:var(--danger);color:var(--danger)}
+#toast.warn{border-color:var(--warn);color:var(--warn)}
+</style>
+</head>
+<body>
+
+<div id="tab-bar">
+  <div class="tab active" data-tab="log">📋 Log</div>
+  <div class="tab" data-tab="code">✏️ Code Editor</div>
+  <div class="tab" data-tab="tools">🔧 Tool Manager</div>
+  <div class="tab" data-tab="algo">📐 Algorithms</div>
+  <div class="tab" data-tab="plugins">🧩 Plugins</div>
+  <div class="tab" data-tab="ai">🤖 AI Context</div>
+</div>
+
+<div id="tab-content">
+
+<!-- LOG -->
+<div class="tab-panel active" id="tab-log">
+  <div id="log-toolbar">
+    <button class="log-filter-btn active" data-level="INFO">INFO</button>
+    <button class="log-filter-btn active" data-level="WARN">WARN</button>
+    <button class="log-filter-btn active" data-level="ERROR">ERROR</button>
+    <button class="log-filter-btn active" data-level="DEBUG">DEBUG</button>
+    <input type="text" id="log-search" placeholder="Filter messages…"/>
+    <span id="log-count">0 entries</span>
+    <button class="log-btn log-btn-copy" id="btn-log-copy">Copy All</button>
+    <button class="log-btn" id="btn-log-export">Export TXT</button>
+    <button class="log-btn" id="btn-log-clear">Clear</button>
+    <label style="font-size:11px;color:var(--text-2);cursor:pointer;white-space:nowrap">
+      <input type="checkbox" id="log-autoscroll" checked/> Auto-scroll
+    </label>
+  </div>
+  <div id="log-list"><div style="padding:16px;font-size:11px;color:var(--text-2);font-family:var(--mono)">Connecting…</div></div>
+  <div id="log-status">Initialising…</div>
+</div>
+
+<!-- CODE EDITOR -->
+<div class="tab-panel" id="tab-code">
+  <div id="file-tree">
+    <div id="file-tree-toolbar">
+      <span>Files</span>
+      <button class="ftree-btn" id="btn-ftree-new-file"   title="New File">+F</button>
+      <button class="ftree-btn" id="btn-ftree-new-folder" title="New Folder">+D</button>
+      <button class="ftree-btn" id="btn-ftree-refresh"    title="Refresh">↺</button>
+      <button class="ftree-btn" id="btn-ftree-collapse"   title="Collapse all">−</button>
+      <button class="ftree-btn" id="btn-ftree-export-mode" title="Export mode">⬚</button>
+    </div>
+    <div id="export-toolbar">
+      <span id="export-selected-count">0 selected</span>
+      <button class="code-btn code-btn-copy" id="btn-export-selected" style="font-size:10px;padding:2px 8px">Export</button>
+      <button class="code-btn code-btn-reload" id="btn-export-cancel" style="font-size:10px;padding:2px 8px">Cancel</button>
+    </div>
+    <div id="file-tree-body"><div style="padding:10px;font-size:11px;color:var(--text-2)"><span class="spin"></span> Loading…</div></div>
+  </div>
+  <div id="code-right">
+    <div id="code-toolbar" style="position:relative">
+      <span id="code-filename">Select a file…</span>
+      <button class="code-btn code-btn-copy"   id="btn-code-copy-raw" disabled>Copy</button>
+      <button class="code-btn code-btn-copy"   id="btn-code-copy-fmt" disabled title="Copy with AI header">Copy for AI</button>
+      <button class="code-btn code-btn-apply"  id="btn-code-apply"    disabled>Save</button>
+      <button class="code-btn code-btn-reload" id="btn-code-find"     title="Find (Ctrl+F)">Find</button>
+      <button class="code-btn code-btn-reload" id="btn-code-history"  title="File history">History</button>
+      <button class="code-btn code-btn-reload" id="btn-code-search-all" title="Search all files (Ctrl+Shift+F)">Search</button>
+      <button class="code-btn code-btn-reload" id="btn-code-reload">Reload App</button>
+      <!-- History popover anchored here -->
+      <div id="history-popover">
+        <div id="history-header"><span>File History</span><button id="history-close">✕</button></div>
+        <div id="history-list"></div>
+      </div>
+    </div>
+    <div id="find-bar">
+      <input type="text"  id="find-input"    placeholder="Find…"/>
+      <input type="text"  id="replace-input" placeholder="Replace…"/>
+      <button class="find-btn" id="btn-find-prev">▲</button>
+      <button class="find-btn" id="btn-find-next">▼</button>
+      <button class="find-btn primary" id="btn-replace-one">Replace</button>
+      <button class="find-btn primary" id="btn-replace-all">Replace All</button>
+      <span id="find-count"></span>
+      <label class="find-opt"><input type="checkbox" id="find-case"/> Aa</label>
+      <label class="find-opt"><input type="checkbox" id="find-regex"/> .*</label>
+      <button id="find-close">✕</button>
+    </div>
+    <div id="code-editor-wrap">
+      <div id="line-numbers">1</div>
+      <textarea id="code-area" spellcheck="false" placeholder="// Select a file from the tree…"></textarea>
+    </div>
+    <div id="code-status">
+      <span id="code-status-msg">No file loaded</span>
+      <span id="code-lines"></span>
+    </div>
+  </div>
+</div>
+
+<!-- TOOL MANAGER -->
+<div class="tab-panel" id="tab-tools">
+  <div id="tool-list-panel">
+    <div id="tool-list-header">
+      <span>Tools</span>
+      <button class="ftree-btn" id="btn-tools-refresh">↺</button>
+      <button id="btn-add-tool">+ New</button>
+    </div>
+    <div id="tool-list-items"><div style="padding:10px;font-size:11px;color:var(--text-2)"><span class="spin"></span></div></div>
+  </div>
+  <div id="tool-edit-panel">
+    <div id="tool-edit-header">
+      <span id="tool-edit-title">Select a tool or click + New</span>
+      <button class="code-btn code-btn-copy"  id="btn-tool-copy" disabled>Copy Code</button>
+      <button class="code-btn code-btn-apply" id="btn-tool-save" disabled>Save Tool</button>
+    </div>
+    <div id="tool-edit-body">
+      <div id="tool-form" class="hidden">
+        <div class="tf-group"><span class="tf-label">Tool Name *</span><input type="text" id="tf-name" class="tf-input" placeholder="My Tool" maxlength="40"/></div>
+        <div class="tf-group"><span class="tf-label">Key * (single char)</span><input type="text" id="tf-key" class="tf-input" placeholder="z" maxlength="1"/></div>
+        <div class="tf-group"><span class="tf-label">Toolbar Group</span>
+          <select id="tf-group" class="tf-input">
+            <option>Selection</option><option>Drawing</option><option>Islamic</option>
+            <option selected>Editing</option><option>Measure</option>
+          </select>
+        </div>
+        <div class="tf-group"><span class="tf-label">Cursor</span>
+          <select id="tf-cursor" class="tf-input">
+            <option selected>crosshair</option><option>default</option>
+            <option>pointer</option><option>grab</option><option>cell</option><option>move</option>
+          </select>
+        </div>
+        <div class="tf-group full"><span class="tf-label">Icon SVG</span>
+          <div id="tool-icon-row">
+            <textarea id="tf-icon" spellcheck="false" placeholder='<svg viewBox="0 0 24 24" width="18" height="18">…</svg>'></textarea>
+            <div id="tool-icon-preview"><span style="font-size:16px;color:var(--text-2)">?</span></div>
+          </div>
+        </div>
+      </div>
+      <div id="tool-validation"></div>
+      <textarea id="tool-code-area" spellcheck="false" placeholder="// Select a tool to view its code, or click + New"></textarea>
+    </div>
+  </div>
+</div>
+
+<!-- ALGORITHMS -->
+<div class="tab-panel" id="tab-algo">
+  <div id="algo-list"></div>
+  <div id="algo-right">
+    <div id="algo-toolbar">
+      <span id="algo-filename">Select algorithm…</span>
+      <button class="code-btn code-btn-copy"   id="btn-algo-copy"  disabled>Copy</button>
+      <button class="code-btn code-btn-apply"  id="btn-algo-apply" disabled>Save</button>
+      <button class="code-btn code-btn-reload" id="btn-algo-test"  disabled>Run Test</button>
+    </div>
+    <textarea id="algo-code" spellcheck="false" placeholder="// Select an algorithm…"></textarea>
+    <div id="algo-test-output">// Test output will appear here…</div>
+  </div>
+</div>
+
+<!-- PLUGINS -->
+<div class="tab-panel" id="tab-plugins">
+  <div id="plugin-list">
+    <div id="plugin-list-header"><h3>Installed Plugins</h3></div>
+    <div id="plugin-items"><div style="font-size:11px;color:var(--text-2);padding:16px 10px">No plugins installed.</div></div>
+  </div>
+  <div id="plugin-right">
+    <div id="plugin-toolbar">
+      <span style="flex:1;font-size:12px;font-weight:600">Install New Plugin</span>
+      <button class="code-btn code-btn-apply" id="btn-plugin-install">Install</button>
+    </div>
+    <textarea id="plugin-paste-area" spellcheck="false" placeholder="// Paste plugin code here…"></textarea>
+    <div id="plugin-status">Ready.</div>
+  </div>
+</div>
+
+<!-- AI CONTEXT -->
+<div class="tab-panel" id="tab-ai">
+  <div id="ai-file-panel">
+    <div id="ai-file-header">
+      <span>Select Files</span>
+      <button class="ai-hdr-btn" id="btn-ai-select-all">All</button>
+      <button class="ai-hdr-btn" id="btn-ai-select-none">None</button>
+      <button class="ai-hdr-btn" id="btn-ai-refresh">↺</button>
+    </div>
+    <div id="ai-file-list"><div style="padding:10px;font-size:11px;color:var(--text-2)"><span class="spin"></span></div></div>
+    <div id="ai-selected-count">0 files selected</div>
+  </div>
+  <div id="ai-right">
+    <div id="ai-toolbar">
+      <span>Generate:</span>
+      <button class="ai-btn ai-btn-primary"   id="btn-ai-generate">⚡ Build Prompt</button>
+      <button class="ai-btn ai-btn-secondary" id="btn-ai-copy">Copy All</button>
+      <button class="ai-btn ai-btn-export"    id="btn-ai-export-txt">Download TXT</button>
+      <button class="ai-btn ai-btn-export"    id="btn-ai-export-all">Export Full Project</button>
+    </div>
+    <div id="ai-body">
+      <div id="ai-context-label"><span>📌 Additional Context</span></div>
+      <textarea id="ai-context" spellcheck="false" placeholder="Describe project context…"></textarea>
+      <div id="ai-request-label"><span>✏️ Requested Change</span></div>
+      <textarea id="ai-request" spellcheck="false" placeholder="Describe what you want modified…"></textarea>
+      <div id="ai-output-label"><span>📄 Generated Prompt</span><span id="ai-char-count">0 chars</span></div>
+      <textarea id="ai-output" readonly spellcheck="false" placeholder="// Click ⚡ Build Prompt…"></textarea>
+      <div id="ai-status">Ready</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /tab-content -->
+
+<!-- Context menu -->
+<div id="ctx-menu">
+  <div class="ctx-item" id="ctx-new-file">📄 New File here</div>
+  <div class="ctx-item" id="ctx-new-folder">📁 New Folder here</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" id="ctx-copy-path">📋 Copy Path</div>
+  <div class="ctx-item" id="ctx-copy-file">⬚ Copy File Content</div>
+  <div class="ctx-item" id="ctx-open-editor">✏️ Open in Editor</div>
+  <div class="ctx-item" id="ctx-rename">✏ Rename…</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item danger" id="ctx-delete">🗑 Delete…</div>
+</div>
+
+<!-- Diff Modal -->
+<div id="diff-modal">
+  <div id="diff-box">
+    <div id="diff-header">
+      <span id="diff-title">Diff</span>
+      <span id="diff-stats"></span>
+      <button class="diff-btn diff-btn-cancel" id="btn-diff-cancel">Cancel</button>
+      <button class="diff-btn diff-btn-apply"  id="btn-diff-apply">Apply ✓</button>
+    </div>
+    <div id="diff-content"></div>
+  </div>
+</div>
+
+<!-- Search Modal -->
+<div id="search-modal">
+  <div id="search-box">
+    <div id="search-input-row">
+      <input type="text" id="search-global-input" placeholder="Search across all project files…" autocomplete="off"/>
+      <button id="search-close-btn">✕</button>
+    </div>
+    <div id="search-options">
+      <label class="search-opt"><input type="checkbox" id="sg-case"/> Match case</label>
+      <label class="search-opt"><input type="checkbox" id="sg-regex"/> Regex</label>
+      <label class="search-opt"><input type="checkbox" id="sg-whole"/> Whole word</label>
+      <span id="search-status"></span>
+    </div>
+    <div id="search-results"><div style="padding:30px;text-align:center;font-size:12px;color:var(--text-2);font-family:var(--mono)">Type to search…</div></div>
+  </div>
+</div>
+
+<!-- New File / New Folder modal -->
+<div id="new-item-modal">
+  <div id="new-item-box">
+    <div id="new-item-title">New File</div>
+    <div id="new-item-subtitle">Inside: /</div>
+    <input type="text" id="new-item-input" placeholder="filename.js" autocomplete="off" spellcheck="false"/>
+    <div id="new-item-hint"></div>
+    <div id="new-item-btns">
+      <button class="ni-btn ni-btn-cancel" id="ni-cancel">Cancel</button>
+      <button class="ni-btn ni-btn-ok"     id="ni-ok">Create</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════════════════
+// UTILITIES
+// ══════════════════════════════════════════════════════════════
+
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+let _toastTimer = null;
+function showToast(msg, type='ok', duration=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `show ${type}`;
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => { t.className=''; }, duration);
+}
+
+async function copyToClipboard(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('✓ Copied', 'ok');
+  } catch { showToast('✗ Copy failed', 'err'); }
+}
+
+function downloadText(text, filename) {
+  const blob = new Blob([text], {type:'text/plain'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href=url; a.download=filename; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url), 3000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// APP ROOT
+// ══════════════════════════════════════════════════════════════
+
+let _appRoot = '.';
+
+async function initAppRoot() {
+  if (window.electronAPI?.getAppRoot) {
+    const res = await window.electronAPI.getAppRoot();
+    if (res?.ok) _appRoot = res.path;
+  }
+}
+
+function appPath(rel) {
+  return _appRoot + '/' + rel.replace(/^\.\//, '');
+}
+
+// ══════════════════════════════════════════════════════════════
+// TAB SWITCHING
+// ══════════════════════════════════════════════════════════════
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    const panel = document.getElementById('tab-' + tab.dataset.tab);
+    if (panel) panel.classList.add('active');
+  });
+});
+
+// ══════════════════════════════════════════════════════════════
+// LOG VIEWER
+// ══════════════════════════════════════════════════════════════
+
+const _logEntries = [];
+const _activeFilters = new Set(['INFO','WARN','ERROR','DEBUG']);
+let _logSearch = '';
+let _logPending = false;
+
+function renderLog() {
+  if (_logPending) return;
+  _logPending = true;
+  requestAnimationFrame(() => {
+    _logPending = false;
+    const list  = document.getElementById('log-list');
+    const count = document.getElementById('log-count');
+    const filtered = _logEntries.filter(e =>
+      _activeFilters.has(e.level) &&
+      (!_logSearch ||
+        e.message.toLowerCase().includes(_logSearch) ||
+        (e.source||'').toLowerCase().includes(_logSearch))
+    );
+    if (filtered.length === 0) {
+      const msg = _logEntries.length===0 ? 'Waiting for log entries…' : 'No entries match filter.';
+      list.innerHTML = '<div style="padding:16px;font-size:11px;color:var(--text-2);font-family:var(--mono)">' + msg + '</div>';
+    } else {
+      list.innerHTML = filtered.map(e => `
+        <div class="log-entry">
+          <span class="log-ts">${(e.timestamp||'').slice(11,23)}</span>
+          <span class="log-lvl lvl-${e.level}">${e.level}</span>
+          <span class="log-src" title="${escHtml(e.source||'')}">${escHtml(e.source||'')}</span>
+          <span class="log-msg">${escHtml(e.message||'')}</span>
+        </div>`).join('');
+    }
+    count.textContent = `${filtered.length} / ${_logEntries.length}`;
+    if (document.getElementById('log-autoscroll')?.checked) list.scrollTop = list.scrollHeight;
+  });
+}
+
+function addLogEntry(entry) {
+  entry.level     = entry.level     || 'INFO';
+  entry.source    = entry.source    || '';
+  entry.message   = entry.message   || '';
+  entry.timestamp = entry.timestamp || new Date().toISOString();
+  _logEntries.push(entry);
+  if (_logEntries.length > 2000) _logEntries.shift();
+  renderLog();
+  const s = document.getElementById('log-status');
+  if (s) s.textContent = `Last: [${entry.level}] ${entry.source} — ${entry.message.slice(0,80)}`;
+}
+
+if (window.electronAPI?.onLogEntry) {
+  window.electronAPI.onLogEntry(entry => addLogEntry(entry));
+}
+
+async function loadPastLogs() {
+  if (!window.electronAPI?.getLogs) return;
+  const res = await window.electronAPI.getLogs();
+  if (res?.ok && Array.isArray(res.entries) && res.entries.length > 0) {
+    res.entries.forEach(e => addLogEntry(e));
+    document.getElementById('log-status').textContent =
+      `Loaded ${res.entries.length} buffered entries + live stream active`;
+    showToast(`Loaded ${res.entries.length} buffered log entries`,'ok');
+  } else {
+    document.getElementById('log-status').textContent = 'Connected — live stream active';
+  }
+}
+
+document.querySelectorAll('.log-filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.classList.toggle('active');
+    if (_activeFilters.has(btn.dataset.level)) _activeFilters.delete(btn.dataset.level);
+    else _activeFilters.add(btn.dataset.level);
+    renderLog();
+  });
+});
+document.getElementById('log-search')?.addEventListener('input', e => {
+  _logSearch = e.target.value.toLowerCase().trim(); renderLog();
+});
+document.getElementById('btn-log-clear')?.addEventListener('click', () => {
+  _logEntries.length=0; renderLog(); showToast('Log cleared','warn');
+});
+document.getElementById('btn-log-copy')?.addEventListener('click', () => {
+  const txt = _logEntries.map(e=>`[${e.timestamp}] ${e.level.padEnd(5)} [${e.source}] ${e.message}`).join('\n');
+  copyToClipboard(txt||'(empty log)');
+});
+document.getElementById('btn-log-export')?.addEventListener('click', () => {
+  const txt = _logEntries.map(e=>`[${e.timestamp}] ${e.level.padEnd(5)} [${e.source}] ${e.message}`).join('\n');
+  downloadText(txt, 'islamic-designer.log');
+  showToast('Log exported','ok');
+});
+
+// ══════════════════════════════════════════════════════════════
+// FILE TREE
+// ══════════════════════════════════════════════════════════════
+
+let _currentFilePath = null;
+
+function makeFileEl(node) {
+  const ext   = node.name.split('.').pop() || '';
+  const icons = {js:'◈',json:'{}',css:'~',html:'⊡',md:'¶',svg:'◇'};
+  const el    = document.createElement('div');
+  el.className     = 'ftree-file';
+  el.dataset.path  = node.path;
+  el.dataset.ext   = ext;
+  el.title         = node.path;
+
+  // checkbox for export mode
+  const cb = document.createElement('input');
+  cb.type='checkbox'; cb.className='ftree-file-check'; cb.dataset.path=node.path;
+  cb.addEventListener('change', updateExportCount);
+  cb.addEventListener('click', e => e.stopPropagation());
+
+  // icon
+  const icon = document.createElement('span');
+  icon.className='ftree-file-icon';
+  icon.textContent = icons[ext]||'·';
+
+  // name
+  const name = document.createElement('span');
+  name.textContent = node.name;
+
+  el.appendChild(cb); el.appendChild(icon); el.appendChild(name);
+
+  el.addEventListener('click', () => loadFile(node.path, node.name));
+  el.addEventListener('contextmenu', e => {
+    e.preventDefault(); e.stopPropagation();
+    const parentPath = node.path.split(/[/\\]/).slice(0,-1).join('/') || _appRoot;
+    showCtxMenu(e.clientX, e.clientY, node.path, false, parentPath);
+  });
+  return el;
+}
+
+function makeFolderEl(node, defaultOpen) {
+  const folder   = document.createElement('div');
+  folder.className = 'ftree-folder' + (defaultOpen?' open':'');
+  const header   = document.createElement('div');
+  header.className = 'ftree-folder-header';
+  header.innerHTML = `<span class="ftree-folder-arrow">▶</span><span class="ftree-folder-name">${escHtml(node.name)}/</span>`;
+  header.addEventListener('click', ()=>folder.classList.toggle('open'));
+  header.addEventListener('contextmenu', e=>{
+    e.preventDefault(); e.stopPropagation();
+    showCtxMenu(e.clientX, e.clientY, node.path, true, node.path);
+  });
+  const children = document.createElement('div');
+  children.className='ftree-folder-children';
+  (node.children||[]).filter(c=>c.isDir) .forEach(c=>children.appendChild(makeFolderEl(c,false)));
+  (node.children||[]).filter(c=>!c.isDir).forEach(c=>children.appendChild(makeFileEl(c)));
+  folder.appendChild(header); folder.appendChild(children);
+  return folder;
+}
+
+function buildFileTree(tree) {
+  const body = document.getElementById('file-tree-body');
+  body.innerHTML = '';
+  if (!tree||tree.length===0) {
+    body.innerHTML='<div style="padding:10px;font-size:11px;color:var(--text-2)">No files found.</div>';
+    return;
+  }
+  const openByDefault = new Set(['renderer','tools','algorithms','dev-panel','assets']);
+  tree.filter(n=>n.isDir) .forEach(n=>body.appendChild(makeFolderEl(n, openByDefault.has(n.name))));
+  tree.filter(n=>!n.isDir).forEach(n=>body.appendChild(makeFileEl(n)));
+}
+
+async function refreshFileTree() {
+  document.getElementById('file-tree-body').innerHTML =
+    '<div style="padding:10px;font-size:11px;color:var(--text-2)"><span class="spin"></span> Loading…</div>';
+  if (!window.electronAPI?.readTree) return;
+  const res = await window.electronAPI.readTree(_appRoot);
+  if (res?.ok) buildFileTree(res.tree);
+  else document.getElementById('file-tree-body').innerHTML =
+    `<div style="padding:10px;font-size:11px;color:var(--danger)">Error: ${escHtml(res?.error||'unknown')}</div>`;
+}
+
+async function loadFile(fullPath, name) {
+  document.querySelectorAll('.ftree-file').forEach(el =>
+    el.classList.toggle('active', el.dataset.path === fullPath));
+
+  const area     = document.getElementById('code-area');
+  const statusEl = document.getElementById('code-status-msg');
+  const fnEl     = document.getElementById('code-filename');
+  const linesEl  = document.getElementById('code-lines');
+
+  fnEl.textContent     = name || fullPath;
+  statusEl.textContent = 'Loading…';
+  area.value = '';
+
+  const result = await window.electronAPI?.readFile(fullPath);
+  if (result?.ok) {
+    area.value = result.data;
+    _currentFilePath = fullPath;
+    const lines = result.data.split('\n').length;
+    statusEl.textContent = '✓ Loaded';
+    linesEl.textContent  = `${lines} lines · ${result.data.length} chars`;
+    document.getElementById('btn-code-apply').disabled   = false;
+    document.getElementById('btn-code-copy-raw').disabled = false;
+    document.getElementById('btn-code-copy-fmt').disabled = false;
+    updateLineNumbers();
+    pushHistory(fullPath, result.data, 'loaded');
+  } else {
+    area.value = `// ✗ Error loading file\n// ${result?.error||'unknown error'}`;
+    _currentFilePath = null;
+    statusEl.textContent = `✗ ${result?.error||'Load failed'}`;
+    document.getElementById('btn-code-apply').disabled   = true;
+    document.getElementById('btn-code-copy-raw').disabled = true;
+    document.getElementById('btn-code-copy-fmt').disabled = true;
+    updateLineNumbers();
+  }
+}
+
+document.getElementById('btn-ftree-refresh')?.addEventListener('click', refreshFileTree);
+document.getElementById('btn-ftree-collapse')?.addEventListener('click', () =>
+  document.querySelectorAll('.ftree-folder.open').forEach(f=>f.classList.remove('open')));
+
+// ── Save button → show diff first ──
+document.getElementById('btn-code-apply')?.addEventListener('click', async () => {
+  if (!_currentFilePath) return;
+  const newCode  = document.getElementById('code-area').value;
+  const diskRes  = await window.electronAPI?.readFile(_currentFilePath);
+  const oldCode  = diskRes?.ok ? diskRes.data : '';
+  if (oldCode === newCode) { showToast('No changes to save','warn'); return; }
+  const filename = _currentFilePath.split(/[/\\]/).pop();
+  showDiff(oldCode, newCode, `Save — ${filename}`, async () => {
+    const result = await window.electronAPI?.writeFile(_currentFilePath, newCode);
+    if (result?.ok) {
+      document.getElementById('code-status-msg').textContent = '✓ Saved';
+      showToast(`✓ Saved: ${filename}`,'ok');
+      pushHistory(_currentFilePath, newCode, 'save');
+      window.electronAPI?.reloadModule(_currentFilePath);
+    } else {
+      showToast(`✗ Save failed: ${result?.error}`,'err');
+    }
+  });
+});
+
+document.getElementById('btn-code-copy-raw')?.addEventListener('click', () =>
+  copyToClipboard(document.getElementById('code-area').value));
+
+document.getElementById('btn-code-copy-fmt')?.addEventListener('click', () => {
+  if (!_currentFilePath) return;
+  const rel  = _currentFilePath.replace(_appRoot,'').replace(/^[/\\]/,'');
+  const code = document.getElementById('code-area').value;
+  copyToClipboard(`// ${'='.repeat(60)}\n// FILE: ${rel}\n// ${'='.repeat(60)}\n${code}`);
+  showToast(`✓ Copied with AI header: ${rel}`,'ok');
+});
+
+document.getElementById('btn-code-reload')?.addEventListener('click', () => {
+  if (confirm('Reload the main app window? Unsaved work will be lost.')) {
+    window.electronAPI?.reloadModule('__FULL_RELOAD__');
+    showToast('Reloading…','warn');
+  }
+});
+
+// code area input
+document.getElementById('code-area')?.addEventListener('input', () => {
+  updateLineNumbers();
+  const val = document.getElementById('code-area').value;
+  const el  = document.getElementById('code-lines');
+  if (el) el.textContent = `${val.split('\n').length} lines · ${val.length} chars`;
+});
+document.getElementById('code-area')?.addEventListener('scroll', () => {
+  const area = document.getElementById('code-area');
+  const ln   = document.getElementById('line-numbers');
+  if (ln) ln.scrollTop = area.scrollTop;
+});
+document.getElementById('code-area')?.addEventListener('keydown', e => {
+  if (e.key==='Tab') {
+    e.preventDefault();
+    const a=document.getElementById('code-area'), s=a.selectionStart, end=a.selectionEnd;
+    a.value=a.value.slice(0,s)+'  '+a.value.slice(end);
+    a.selectionStart=a.selectionEnd=s+2;
+    updateLineNumbers();
+  }
+  if ((e.ctrlKey||e.metaKey)&&e.key==='f') { e.preventDefault(); openFindBar(); }
+  if ((e.ctrlKey||e.metaKey)&&e.key==='s') { e.preventDefault(); document.getElementById('btn-code-apply')?.click(); }
+});
+
+// ── Export mode ──
+let _exportMode = false;
+document.getElementById('btn-ftree-export-mode')?.addEventListener('click', () => {
+  _exportMode = !_exportMode;
+  document.body.classList.toggle('export-mode', _exportMode);
+  document.getElementById('btn-ftree-export-mode').textContent = _exportMode?'✕':'⬚';
+  updateExportCount();
+});
+document.getElementById('btn-export-cancel')?.addEventListener('click', () => {
+  _exportMode=false; document.body.classList.remove('export-mode');
+  document.getElementById('btn-ftree-export-mode').textContent='⬚';
+  document.querySelectorAll('.ftree-file-check').forEach(cb=>cb.checked=false);
+  updateExportCount();
+});
+function updateExportCount() {
+  const n = document.querySelectorAll('.ftree-file-check:checked').length;
+  const el=document.getElementById('export-selected-count');
+  if (el) el.textContent=`${n} file${n!==1?'s':''} selected`;
+}
+document.getElementById('btn-export-selected')?.addEventListener('click', async () => {
+  const cbs = document.querySelectorAll('.ftree-file-check:checked');
+  if (!cbs.length) { showToast('No files selected','warn'); return; }
+  const parts=[];
+  for (const cb of cbs) {
+    const rel = cb.dataset.path.replace(_appRoot,'').replace(/^[/\\]/,'');
+    const res = await window.electronAPI?.readFile(cb.dataset.path);
+    parts.push(`// ${'='.repeat(62)}\n// FILE: ${rel}\n// ${'='.repeat(62)}\n${res?.ok?res.data:`// ERROR: ${res?.error}`}`);
+  }
+  downloadText(parts.join('\n\n'), 'selected-files-export.txt');
+  showToast(`✓ Exported ${cbs.length} files`,'ok');
+});
+
+// ══════════════════════════════════════════════════════════════
+// LINE NUMBERS
+// ══════════════════════════════════════════════════════════════
+
+function updateLineNumbers() {
+  const area = document.getElementById('code-area');
+  const ln   = document.getElementById('line-numbers');
+  if (!area||!ln) return;
+  const count = area.value.split('\n').length;
+  const nums  = [];
+  for (let i=1;i<=count;i++) nums.push(i);
+  ln.textContent  = nums.join('\n');
+  ln.scrollTop    = area.scrollTop;
+}
+
+// ══════════════════════════════════════════════════════════════
+// FIND & REPLACE
+// ══════════════════════════════════════════════════════════════
+
+let _findMatches=[], _findCurrent=-1;
+
+function openFindBar() {
+  document.getElementById('find-bar').classList.add('show');
+  document.getElementById('find-input')?.focus();
+  runFind();
+}
+function closeFindBar() {
+  document.getElementById('find-bar').classList.remove('show');
+  _findMatches=[]; _findCurrent=-1;
+  document.getElementById('find-count').textContent='';
+  document.getElementById('find-input').classList.remove('has-match','no-match');
+}
+function buildFindRegex(pattern) {
+  const isRe=document.getElementById('find-regex')?.checked;
+  const cs  =document.getElementById('find-case')?.checked;
+  if (!pattern) return null;
+  try {
+    const src=isRe?pattern:pattern.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return new RegExp(src,cs?'g':'gi');
+  } catch { return null; }
+}
+function runFind() {
+  const pattern=document.getElementById('find-input')?.value||'';
+  const area   =document.getElementById('code-area');
+  const countEl=document.getElementById('find-count');
+  const input  =document.getElementById('find-input');
+  _findMatches=[]; _findCurrent=-1;
+  if (!pattern||!area) { countEl.textContent=''; input.classList.remove('has-match','no-match'); return; }
+  const rx=buildFindRegex(pattern);
+  if (!rx) { countEl.textContent='bad regex'; return; }
+  let m;
+  while ((m=rx.exec(area.value))!==null) {
+    _findMatches.push({start:m.index,end:m.index+m[0].length});
+    if (_findMatches.length>5000) break;
+  }
+  if (_findMatches.length>0) {
+    input.classList.add('has-match'); input.classList.remove('no-match');
+    countEl.textContent=`${_findMatches.length} match${_findMatches.length!==1?'es':''}`;
+    findJump(0);
+  } else {
+    input.classList.add('no-match'); input.classList.remove('has-match');
+    countEl.textContent='No matches';
+  }
+}
+function findJump(idx) {
+  if (!_findMatches.length) return;
+  _findCurrent=(((idx%_findMatches.length)+_findMatches.length)%_findMatches.length);
+  const match=_findMatches[_findCurrent];
+  const area =document.getElementById('code-area');
+  area.focus(); area.setSelectionRange(match.start,match.end);
+  const lineNum=area.value.slice(0,match.start).split('\n').length-1;
+  area.scrollTop=Math.max(0,lineNum*19.8-area.clientHeight/2);
+  updateLineNumbers();
+  document.getElementById('find-count').textContent=`${_findCurrent+1} / ${_findMatches.length}`;
+}
+function doReplaceOne() {
+  if (!_findMatches.length||_findCurrent<0) return;
+  const area=document.getElementById('code-area');
+  const repl=document.getElementById('replace-input')?.value||'';
+  const m=_findMatches[_findCurrent];
+  area.value=area.value.slice(0,m.start)+repl+area.value.slice(m.end);
+  updateLineNumbers(); runFind();
+}
+function doReplaceAll() {
+  if (!_findMatches.length) return;
+  const area   =document.getElementById('code-area');
+  const pattern=document.getElementById('find-input')?.value||'';
+  const repl   =document.getElementById('replace-input')?.value||'';
+  const rx     =buildFindRegex(pattern); if (!rx) return;
+  const before =area.value;
+  area.value   =area.value.replace(rx,repl);
+  if (area.value!==before) { updateLineNumbers(); showToast('✓ Replaced all','ok'); }
+  runFind();
+}
+
+document.getElementById('btn-code-find')   ?.addEventListener('click', openFindBar);
+document.getElementById('find-close')      ?.addEventListener('click', closeFindBar);
+document.getElementById('btn-find-next')   ?.addEventListener('click', ()=>findJump(_findCurrent+1));
+document.getElementById('btn-find-prev')   ?.addEventListener('click', ()=>findJump(_findCurrent-1));
+document.getElementById('btn-replace-one') ?.addEventListener('click', doReplaceOne);
+document.getElementById('btn-replace-all') ?.addEventListener('click', doReplaceAll);
+document.getElementById('find-input')      ?.addEventListener('input', runFind);
+document.getElementById('find-input')      ?.addEventListener('keydown', e=>{
+  if (e.key==='Enter') e.shiftKey?findJump(_findCurrent-1):findJump(_findCurrent+1);
+  if (e.key==='Escape') closeFindBar();
+});
+document.getElementById('find-case') ?.addEventListener('change', runFind);
+document.getElementById('find-regex')?.addEventListener('change', runFind);
+
+// ══════════════════════════════════════════════════════════════
+// FILE HISTORY
+// ══════════════════════════════════════════════════════════════
+
+const _fileHistory={};
+
+function pushHistory(filePath, content, label) {
+  if (!filePath) return;
+  if (!_fileHistory[filePath]) _fileHistory[filePath]=[];
+  const hist=_fileHistory[filePath];
+  if (hist.length>0 && hist[hist.length-1].content===content) return;
+  hist.push({ts:new Date().toISOString(), label:label||'save', content});
+  if (hist.length>20) hist.shift();
+}
+
+function renderHistory(filePath) {
+  const listEl=document.getElementById('history-list');
+  const hist  =_fileHistory[filePath]||[];
+  if (hist.length===0) {
+    listEl.innerHTML='<div style="padding:12px;font-size:11px;color:var(--text-2)">No history yet.</div>';
+    return;
+  }
+  listEl.innerHTML=[...hist].reverse().map((entry,idx)=>{
+    const realIdx=hist.length-1-idx;
+    const ts=new Date(entry.ts).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const isLatest=realIdx===hist.length-1;
+    return `<div class="history-item ${isLatest?'current':''}" data-idx="${realIdx}">
+      <span class="hi-ts">${ts}</span>
+      <div class="hi-label">${isLatest?'● current':`↩ restore v${realIdx+1}`}</div>
+      <div class="hi-file">${hist.length-realIdx-1} save(s) ago</div>
+    </div>`;
+  }).join('');
+  listEl.querySelectorAll('.history-item').forEach(item=>{
+    item.addEventListener('click',()=>{
+      const entry=hist[parseInt(item.dataset.idx)];
+      const area =document.getElementById('code-area');
+      showDiff(area.value, entry.content,
+        `Revert to v${parseInt(item.dataset.idx)+1}`, ()=>{
+          area.value=entry.content;
+          updateLineNumbers();
+          showToast('↩ Restored','ok');
+          document.getElementById('history-popover').classList.remove('show');
+        });
+    });
+  });
+}
+
+document.getElementById('btn-code-history')?.addEventListener('click', ()=>{
+  const pop=document.getElementById('history-popover');
+  const showing=pop.classList.toggle('show');
+  if (showing && _currentFilePath) renderHistory(_currentFilePath);
+});
+document.getElementById('history-close')?.addEventListener('click', ()=>
+  document.getElementById('history-popover').classList.remove('show'));
+
+// ══════════════════════════════════════════════════════════════
+// DIFF VIEWER
+// ══════════════════════════════════════════════════════════════
+
+let _diffApplyCallback=null;
+
+function showDiff(oldText, newText, title, onApply) {
+  _diffApplyCallback=onApply;
+  document.getElementById('diff-title').textContent=title||'Diff';
+  document.getElementById('diff-modal').classList.add('show');
+  const ops=computeDiff(oldText,newText);
+  renderDiff(ops);
+}
+function hideDiff() {
+  document.getElementById('diff-modal').classList.remove('show');
+  _diffApplyCallback=null;
+}
+document.getElementById('btn-diff-cancel')?.addEventListener('click', hideDiff);
+document.getElementById('btn-diff-apply') ?.addEventListener('click', ()=>{ if (_diffApplyCallback) _diffApplyCallback(); hideDiff(); });
+document.getElementById('diff-modal')     ?.addEventListener('click', e=>{ if (e.target===document.getElementById('diff-modal')) hideDiff(); });
+
+function computeDiff(oldText, newText) {
+  const oldL=oldText.split('\n'), newL=newText.split('\n');
+  const m=oldL.length, n=newL.length;
+  const dp=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for (let i=m-1;i>=0;i--)
+    for (let j=n-1;j>=0;j--)
+      dp[i][j]=oldL[i]===newL[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const ops=[]; let i=0,j=0;
+  while (i<m||j<n) {
+    if (i<m&&j<n&&oldL[i]===newL[j]) { ops.push({type:'eq',oldLn:i+1,newLn:j+1,text:oldL[i]}); i++;j++; }
+    else if (j<n&&(i>=m||dp[i][j+1]>=dp[i+1][j])) { ops.push({type:'ins',oldLn:null,newLn:j+1,text:newL[j]}); j++; }
+    else { ops.push({type:'del',oldLn:i+1,newLn:null,text:oldL[i]}); i++; }
+  }
+  return ops;
+}
+
+function renderDiff(ops) {
+  const container=document.getElementById('diff-content');
+  const adds=ops.filter(o=>o.type==='ins').length;
+  const dels=ops.filter(o=>o.type==='del').length;
+  const statsEl=document.getElementById('diff-stats');
+  statsEl.textContent=`+${adds} −${dels} lines`;
+  statsEl.style.color=adds>dels?'var(--success)':dels>adds?'var(--danger)':'var(--text-2)';
+  const CONTEXT=3;
+  const changed=new Set();
+  ops.forEach((o,i)=>{ if (o.type!=='eq') changed.add(i); });
+  const visible=new Set();
+  changed.forEach(idx=>{ for (let k=Math.max(0,idx-CONTEXT);k<=Math.min(ops.length-1,idx+CONTEXT);k++) visible.add(k); });
+  const html=[]; let prevVis=true;
+  ops.forEach((op,idx)=>{
+    if (!visible.has(idx)) { if (prevVis) html.push(`<div class="diff-hunk">⋯ unchanged lines</div>`); prevVis=false; return; }
+    prevVis=true;
+    const cls=op.type==='ins'?'diff-add':op.type==='del'?'diff-del':'diff-ctx';
+    const sign=op.type==='ins'?'+':op.type==='del'?'−':' ';
+    const oln=op.oldLn?String(op.oldLn).padStart(4):'    ';
+    const nln=op.newLn?String(op.newLn).padStart(4):'    ';
+    html.push(`<div class="diff-line ${cls}"><span class="diff-ln">${oln}</span><span class="diff-ln">${nln}</span><span class="diff-text">${sign} ${escHtml(op.text)}</span></div>`);
+  });
+  if (!html.length) html.push('<div style="padding:20px;text-align:center;color:var(--text-2);font-family:var(--mono)">No differences — files are identical</div>');
+  container.innerHTML=html.join('');
+}
+
+// ══════════════════════════════════════════════════════════════
+// CONTEXT MENU
+// ══════════════════════════════════════════════════════════════
+
+let _ctxTargetPath=null;
+let _ctxTargetIsDir=false;
+let _ctxTargetParentPath=null;
+const _ctxMenu=document.getElementById('ctx-menu');
+
+function showCtxMenu(x,y,filePath,isDir,parentPath) {
+  _ctxTargetPath=filePath;
+  _ctxTargetIsDir=!!isDir;
+  _ctxTargetParentPath=parentPath||_appRoot;
+  // Hide "Copy File Content" and "Open in Editor" for folders
+  const isFile=!isDir;
+  document.getElementById('ctx-copy-file')  .style.display=isFile?'':'none';
+  document.getElementById('ctx-open-editor').style.display=isFile?'':'none';
+  document.getElementById('ctx-rename')     .style.display='';
+  _ctxMenu.style.left=`${Math.min(x,window.innerWidth-170)}px`;
+  _ctxMenu.style.top =`${Math.min(y,window.innerHeight-160)}px`;
+  _ctxMenu.classList.add('show');
+}
+function hideCtxMenu() { _ctxMenu.classList.remove('show'); _ctxTargetPath=null; }
+document.addEventListener('click', hideCtxMenu);
+document.addEventListener('contextmenu', e=>{
+  if (document.getElementById('file-tree-body')?.contains(e.target)) e.preventDefault();
+});
+
+document.getElementById('ctx-copy-path')?.addEventListener('click', ()=>{
+  if (_ctxTargetPath) { copyToClipboard(_ctxTargetPath); showToast('✓ Path copied','ok'); }
+  hideCtxMenu();
+});
+document.getElementById('ctx-copy-file')?.addEventListener('click', async ()=>{
+  if (!_ctxTargetPath) { hideCtxMenu(); return; }
+  const rel=_ctxTargetPath.replace(_appRoot,'').replace(/^[/\\]/,'');
+  const res=await window.electronAPI?.readFile(_ctxTargetPath);
+  if (res?.ok) { copyToClipboard(`// ${'='.repeat(60)}\n// FILE: ${rel}\n// ${'='.repeat(60)}\n${res.data}`); showToast(`✓ Copied: ${rel}`,'ok'); }
+  else showToast('✗ Cannot read file','err');
+  hideCtxMenu();
+});
+document.getElementById('ctx-open-editor')?.addEventListener('click', ()=>{
+  if (_ctxTargetPath) {
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    document.querySelector('[data-tab="code"]')?.classList.add('active');
+    document.getElementById('tab-code')?.classList.add('active');
+    const name=_ctxTargetPath.split(/[/\\]/).pop();
+    loadFile(_ctxTargetPath,name);
+  }
+  hideCtxMenu();
+});
+document.getElementById('ctx-delete')?.addEventListener('click', async ()=>{
+  const p=_ctxTargetPath; hideCtxMenu(); if (!p) return;
+  const name=p.split(/[/\\]/).pop();
+  if (!confirm(`Delete "${name}"?\n\nThis cannot be undone.`)) return;
+  const res=await window.electronAPI?.deleteFile(p);
+  if (res?.ok) {
+    showToast(`✓ Deleted: ${name}`,'ok');
+    await refreshFileTree();
+    if (_currentFilePath===p) {
+      _currentFilePath=null;
+      document.getElementById('code-area').value='';
+      document.getElementById('code-filename').textContent='Select a file…';
+      ['btn-code-apply','btn-code-copy-raw','btn-code-copy-fmt'].forEach(id=>{
+        document.getElementById(id).disabled=true;
+      });
+    }
+  } else showToast(`✗ Delete failed: ${res?.error}`,'err');
+});
+
+// ══════════════════════════════════════════════════════════════
+// SEARCH ACROSS FILES
+// ══════════════════════════════════════════════════════════════
+
+let _searchDebounce=null;
+
+function openSearchModal() { document.getElementById('search-modal')?.classList.add('show'); document.getElementById('search-global-input')?.focus(); }
+function closeSearchModal() { document.getElementById('search-modal')?.classList.remove('show'); }
+
+document.getElementById('btn-code-search-all')?.addEventListener('click', openSearchModal);
+document.getElementById('search-close-btn')   ?.addEventListener('click', closeSearchModal);
+document.getElementById('search-modal')       ?.addEventListener('click', e=>{ if (e.target===document.getElementById('search-modal')) closeSearchModal(); });
+document.getElementById('search-global-input')?.addEventListener('input', e=>{
+  clearTimeout(_searchDebounce);
+  _searchDebounce=setTimeout(()=>runGlobalSearch(e.target.value),250);
+});
+['sg-case','sg-regex','sg-whole'].forEach(id=>
+  document.getElementById(id)?.addEventListener('change',()=>runGlobalSearch(document.getElementById('search-global-input').value)));
+
+async function runGlobalSearch(query) {
+  const resultsEl=document.getElementById('search-results');
+  const statusEl =document.getElementById('search-status');
+  if (!query.trim()) {
+    resultsEl.innerHTML='<div style="padding:30px;text-align:center;font-size:12px;color:var(--text-2);font-family:var(--mono)">Type to search…</div>';
+    statusEl.textContent=''; return;
+  }
+  statusEl.textContent='Searching…';
+  resultsEl.innerHTML='<div style="padding:16px;font-size:11px;color:var(--text-2)"><span class="spin"></span> Searching…</div>';
+  const matchCase=document.getElementById('sg-case')?.checked;
+  const isRegex  =document.getElementById('sg-regex')?.checked;
+  const wholeWord=document.getElementById('sg-whole')?.checked;
+  let rx;
+  try {
+    let src=isRegex?query:query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    if (wholeWord) src=`\\b${src}\\b`;
+    rx=new RegExp(src,matchCase?'g':'gi');
+  } catch { statusEl.textContent='Invalid regex'; resultsEl.innerHTML='<div style="padding:30px;text-align:center;font-size:12px;color:var(--danger)">Invalid regex</div>'; return; }
+
+  const allPaths=[];
+  document.querySelectorAll('.ftree-file').forEach(el=>{ if (el.dataset.path) allPaths.push(el.dataset.path); });
+  if (!allPaths.length) { statusEl.textContent='Open Code Editor first'; return; }
+
+  const fileResults=[]; let totalMatches=0;
+  for (const fp of allPaths) {
+    const res=await window.electronAPI?.readFile(fp);
+    if (!res?.ok) continue;
+    const lines=res.data.split('\n'), matches=[];
+    lines.forEach((line,idx)=>{ rx.lastIndex=0; if (rx.test(line)) matches.push({line,lineNum:idx+1}); });
+    if (matches.length) {
+      const rel=fp.replace(_appRoot,'').replace(/^[/\\]/,'');
+      fileResults.push({path:fp,rel,matches}); totalMatches+=matches.length;
+    }
+  }
+  statusEl.textContent=totalMatches?`${totalMatches} match${totalMatches!==1?'es':''} in ${fileResults.length} file${fileResults.length!==1?'s':''}`:'No matches';
+  if (!fileResults.length) { resultsEl.innerHTML=`<div style="padding:30px;text-align:center;font-size:12px;color:var(--text-2);font-family:var(--mono)">No matches for "${escHtml(query)}"</div>`; return; }
+
+  const html=fileResults.map(fr=>{
+    const mHtml=fr.matches.slice(0,50).map(m=>{
+      const hi=m.line.replace(rx,s=>`<mark>${escHtml(s)}</mark>`);
+      return `<div class="sr-match" data-path="${escHtml(fr.path)}" data-line="${m.lineNum}"><span class="sr-ln">:${m.lineNum}</span><span class="sr-text">${hi}</span></div>`;
+    }).join('');
+    const extra=fr.matches.length>50?`<div style="font-size:10px;color:var(--text-2);padding:2px 12px 2px 24px">…and ${fr.matches.length-50} more</div>`:'';
+    return `<div class="sr-file-group"><div class="sr-file-header" data-path="${escHtml(fr.path)}"><span>📄 ${escHtml(fr.rel)}</span><span class="sr-match-count">${fr.matches.length}</span></div>${mHtml}${extra}</div>`;
+  }).join('');
+  resultsEl.innerHTML=html;
+
+  resultsEl.querySelectorAll('.sr-match').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      const fp=el.dataset.path, ln=parseInt(el.dataset.line);
+      closeSearchModal();
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      document.querySelector('[data-tab="code"]')?.classList.add('active');
+      document.getElementById('tab-code')?.classList.add('active');
+      await loadFile(fp,fp.split(/[/\\]/).pop());
+      const area=document.getElementById('code-area');
+      if (area&&ln) {
+        const lines=area.value.split('\n');
+        const charPos=lines.slice(0,ln-1).join('\n').length;
+        area.setSelectionRange(charPos,charPos+(lines[ln-1]?.length||0));
+        area.scrollTop=Math.max(0,(ln-3)*19.8);
+        updateLineNumbers();
+        document.getElementById('find-input').value=query;
+        openFindBar();
+      }
+    });
+  });
+  resultsEl.querySelectorAll('.sr-file-header').forEach(el=>{
+    el.addEventListener('click', async ()=>{
+      closeSearchModal();
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      document.querySelector('[data-tab="code"]')?.classList.add('active');
+      document.getElementById('tab-code')?.classList.add('active');
+      await loadFile(el.dataset.path,el.dataset.path.split(/[/\\]/).pop());
+    });
+  });
+}
+
+// global keyboard shortcuts
+document.addEventListener('keydown', e=>{
+  if ((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key==='f') { e.preventDefault(); openSearchModal(); }
+  if (e.key==='Escape') { closeSearchModal(); hideDiff(); closeFindBar(); document.getElementById('history-popover')?.classList.remove('show'); }
+});
+
+// ══════════════════════════════════════════════════════════════
+// TOOL MANAGER
+// ══════════════════════════════════════════════════════════════
+
+const USED_KEYS_BASE=new Set(['s','l','d','b','c','p','q','r','n','e','x','f','y','i','m']);
+let _toolsFromDisk=[], _currentToolFile=null, _isNewTool=false, _toolOriginalCode='';
+
+async function loadToolList() {
+  const container=document.getElementById('tool-list-items');
+  container.innerHTML='<div style="padding:10px;font-size:11px;color:var(--text-2)"><span class="spin"></span></div>';
+  const res=await window.electronAPI?.readDir(appPath('tools'));
+  if (!res?.ok) { container.innerHTML=`<div style="padding:10px;font-size:11px;color:var(--danger)">✗ ${escHtml(res?.error||'Cannot read tools/')}</div>`; return; }
+  const jsFiles=res.entries.filter(e=>!e.isDir&&e.name.endsWith('.js')&&e.name!=='_tool-base.js').sort((a,b)=>a.name.localeCompare(b.name));
+  _toolsFromDisk=[];
+  for (const f of jsFiles) {
+    const fp=appPath(`tools/${f.name}`);
+    let toolName=f.name.replace('.js',''), toolKey='?', status='ok';
+    try {
+      const fr=await window.electronAPI?.readFile(fp);
+      if (fr?.ok) {
+        const m=fr.data.match(/this\.name\s*=\s*['"]([^'"]+)['"]/);
+        const k=fr.data.match(/this\.key\s*=\s*['"](\w)['"]/);
+        if (m) toolName=m[1]; if (k) toolKey=k[1];
+        if (!fr.data.includes('extends ToolBase')) status='err';
+      } else status='err';
+    } catch { status='err'; }
+    _toolsFromDisk.push({name:toolName,key:toolKey,file:f.name,fullPath:fp,status});
+  }
+  renderToolListUI();
+}
+
+function renderToolListUI() {
+  const container=document.getElementById('tool-list-items');
+  if (!_toolsFromDisk.length) { container.innerHTML='<div style="padding:10px;font-size:11px;color:var(--text-2)">No tool files found.</div>'; return; }
+  container.innerHTML=_toolsFromDisk.map((t,idx)=>`
+    <div class="tool-list-item" data-idx="${idx}">
+      <span class="tl-key">${escHtml(t.key)}</span>
+      <span class="tl-name" title="${escHtml(t.file)}">${escHtml(t.name)}</span>
+      <span class="tl-status ${t.status}">${t.status}</span>
+    </div>`).join('');
+  container.querySelectorAll('.tool-list-item').forEach(item=>{
+    item.addEventListener('click',()=>{
+      const t=_toolsFromDisk[parseInt(item.dataset.idx)];
+      if (t) openExistingTool(t,item);
+    });
+  });
+}
+
+async function openExistingTool(toolEntry,clickedEl) {
+  document.querySelectorAll('.tool-list-item').forEach(i=>i.classList.remove('active'));
+  clickedEl?.classList.add('active');
+  _isNewTool=false; _currentToolFile=toolEntry.fullPath;
+  const res=await window.electronAPI?.readFile(toolEntry.fullPath);
+  if (!res?.ok) { showToast(`✗ Cannot load ${toolEntry.file}`,'err'); return; }
+  const code=res.data; _toolOriginalCode=code;
+  const nm=code.match(/this\.name\s*=\s*['"]([^'"]+)['"]/);
+  const km=code.match(/this\.key\s*=\s*['"](\w)['"]/);
+  const cm=code.match(/this\.cursor\s*=\s*['"]([^'"]+)['"]/);
+  const im=code.match(/this\.icon\s*=\s*`([^`]*)`/)||code.match(/this\.icon\s*=\s*'([^']*)'/)||code.match(/this\.icon\s*=\s*"([^"]*)"/);
+  document.getElementById('tf-name').value  =nm?.[1]||toolEntry.name;
+  document.getElementById('tf-key').value   =km?.[1]||toolEntry.key;
+  const cs=document.getElementById('tf-cursor');
+  if (cs&&cm?.[1]) { const o=Array.from(cs.options).find(o=>o.value===cm[1]); if(o) cs.value=cm[1]; }
+  const ti=document.getElementById('tf-icon'); if(ti) ti.value=im?.[1]||'';
+  updateIconPreview();
+  document.getElementById('tool-code-area').value=code;
+  document.getElementById('tool-form').classList.remove('hidden');
+  document.getElementById('tool-edit-title').textContent=`tools/${toolEntry.file}`;
+  document.getElementById('btn-tool-save').disabled=false;
+  document.getElementById('btn-tool-copy').disabled=false;
+  clearValidation();
+}
+
+function openNewTool() {
+  document.querySelectorAll('.tool-list-item').forEach(i=>i.classList.remove('active'));
+  _isNewTool=true; _currentToolFile=null; _toolOriginalCode='';
+  ['tf-name','tf-key'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  const tc=document.getElementById('tf-cursor'); if(tc) tc.value='crosshair';
+  const ti=document.getElementById('tf-icon'); if(ti) ti.value='';
+  updateIconPreview();
+  document.getElementById('tool-code-area').value=
+`import ToolBase from './_tool-base.js';
+
+export default class MyTool extends ToolBase {
+  constructor(app) {
+    super(app);
+    this.name   = 'My Tool';
+    this.key    = 'z';
+    this.cursor = 'crosshair';
+    this.icon   = \`<svg viewBox="0 0 24 24" width="18" height="18">
+      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    </svg>\`;
+  }
+  onActivate()   { super.onActivate(); Canvas.clearToolLayer(); }
+  onDeactivate() { Canvas.clearToolLayer(); this.hideTooltip(); }
+  onMouseDown(pt) {
+    const {x,y}=pt.snap;
+    this.commit({type:'my-type',x,y,layerId:State.get('activeLayerId'),visible:true,locked:false},'My Tool: placed');
+  }
+  onMouseMove(pt) { this.showTooltip(\`\${pt.snap.x.toFixed(0)}, \${pt.snap.y.toFixed(0)}\`,pt.screen.x,pt.screen.y); }
+  onMouseUp(pt) {}
+  onKeyDown(e) { if(e.key==='Escape'){Canvas.clearToolLayer();this.hideTooltip();} }
+  getPanel() { return \`<div class="panel-section"><div class="panel-title">My Tool</div></div>\`; }
+  bindPanel() {}
+}`;
+  document.getElementById('tool-form').classList.remove('hidden');
+  document.getElementById('tool-edit-title').textContent='New Tool (unsaved)';
+  document.getElementById('btn-tool-save').disabled=false;
+  document.getElementById('btn-tool-copy').disabled=false;
+  clearValidation();
+}
+
+function updateIconPreview() {
+  const svgText=document.getElementById('tf-icon')?.value?.trim()||'';
+  const preview=document.getElementById('tool-icon-preview');
+  if (!preview) return;
+  if (svgText.startsWith('<svg')) { preview.innerHTML=svgText; preview.style.color='var(--text-1)'; }
+  else { preview.innerHTML='<span style="font-size:16px;color:var(--text-2)">?</span>'; }
+}
+
+function syncFormToCode() {
+  const name  =(document.getElementById('tf-name')?.value?.trim())||'MyTool';
+  const key   =((document.getElementById('tf-key')?.value?.trim()?.toLowerCase())||'z')[0];
+  const cursor=document.getElementById('tf-cursor')?.value||'crosshair';
+  const icon  =document.getElementById('tf-icon')?.value?.trim()||'';
+  let code=document.getElementById('tool-code-area').value;
+  code=code.replace(/this\.name\s*=\s*['"][^'"]*['"]/,`this.name   = '${name}'`);
+  code=code.replace(/this\.key\s*=\s*['"][^'"]*['"]/,`this.key    = '${key}'`);
+  code=code.replace(/this\.cursor\s*=\s*['"][^'"]*['"]/,`this.cursor = '${cursor}'`);
+  if (icon) {
+    code=code.replace(/this\.icon\s*=\s*`[^`]*`/,`this.icon   = \`${icon}\``);
+    code=code.replace(/this\.icon\s*=\s*'[^']*'/,`this.icon   = \`${icon}\``);
+    code=code.replace(/this\.icon\s*=\s*"[^"]*"/,`this.icon   = \`${icon}\``);
+  }
+  document.getElementById('tool-code-area').value=code;
+}
+
+function validateTool() {
+  const name=document.getElementById('tf-name')?.value?.trim();
+  const key =document.getElementById('tf-key')?.value?.trim()?.toLowerCase();
+  const code=document.getElementById('tool-code-area').value;
+  const errors=[],warns=[];
+  if (!name) errors.push('Tool Name required');
+  if (!key)  errors.push('Key required');
+  if (key?.length>1) errors.push('Key must be single char');
+  if (key&&_isNewTool&&USED_KEYS_BASE.has(key)) errors.push(`Key "${key}" already used`);
+  if (!code.includes('extends ToolBase')) errors.push('"extends ToolBase" not found');
+  if (!code.includes('export default')) warns.push('Missing export default');
+  return {errors,warns};
+}
+function showValidation({errors,warns}) {
+  const el=document.getElementById('tool-validation');
+  if (errors.length) { el.className='err'; el.textContent='✗ '+errors.join(' · '); }
+  else if (warns.length) { el.className='warn'; el.textContent='⚠ '+warns.join(' · '); }
+  else { el.className='ok'; el.textContent='✓ Looks good'; }
+}
+function clearValidation() {
+  const el=document.getElementById('tool-validation');
+  if (el) { el.className=''; el.textContent=''; }
+}
+
+async function saveTool() {
+  syncFormToCode();
+  const name =document.getElementById('tf-name')?.value?.trim();
+  const key  =document.getElementById('tf-key')?.value?.trim()?.toLowerCase();
+  const group=document.getElementById('tf-group')?.value||'Editing';
+  const code =document.getElementById('tool-code-area').value;
+  const v=validateTool(); showValidation(v);
+  if (v.errors.length) { showToast('✗ Fix errors first','err'); return; }
+  let fileName;
+  if (_isNewTool) fileName=name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'')+'.js';
+  else fileName=(_currentToolFile||'').split(/[/\\]/).pop();
+  const fullPath=appPath(`tools/${fileName}`);
+  const saveRes=await window.electronAPI?.writeFile(fullPath,code);
+  if (!saveRes?.ok) { showToast(`✗ Save failed: ${saveRes?.error}`,'err'); return; }
+  showToast(`✓ Saved: tools/${fileName}`,'ok');
+  if (_isNewTool) await updateAppJs(fileName,key,group);
+  _isNewTool=false; _currentToolFile=fullPath; _toolOriginalCode=code;
+  document.getElementById('tool-edit-title').textContent=`tools/${fileName}`;
+  await loadToolList();
+}
+
+async function updateAppJs(fileName,key,group) {
+  const appJsPath=appPath('renderer/app.js');
+  const res=await window.electronAPI?.readFile(appJsPath);
+  if (!res?.ok) { showToast('⚠ Tool saved but could not auto-update app.js','warn'); return; }
+  let appCode=res.data;
+  if (!appCode.includes(`'../tools/${fileName}'`)) {
+    const lastTool=appCode.lastIndexOf("'../tools/");
+    if (lastTool!==-1) {
+      const lineEnd=appCode.indexOf('\n',lastTool);
+      const indent=appCode.slice(appCode.lastIndexOf('\n',lastTool)+1,lastTool);
+      appCode=appCode.slice(0,lineEnd+1)+`${indent}'../tools/${fileName}',\n`+appCode.slice(lineEnd+1);
+    }
+  }
+  if (key&&!appCode.includes(`'${key}'`)) {
+    const gRe=new RegExp(`('${group}'\\s*:\\s*\\[)([^\\]]*)`, 's');
+    const gm=appCode.match(gRe);
+    if (gm) {
+      const existing=gm[2].trimEnd();
+      const sep=existing.endsWith(',')||existing.trim()===''?' ':' ,';
+      appCode=appCode.replace(gRe,`${gm[1]}${existing}${sep}'${key}'`);
+    }
+  }
+  const wr=await window.electronAPI?.writeFile(appJsPath,appCode);
+  if (wr?.ok) showToast(`✓ app.js updated: added ${fileName} to "${group}"`,'ok');
+  else showToast(`⚠ app.js update failed: ${wr?.error}`,'warn');
+}
+
+document.getElementById('btn-add-tool')     ?.addEventListener('click', openNewTool);
+document.getElementById('btn-tools-refresh')?.addEventListener('click', loadToolList);
+document.getElementById('btn-tool-save')    ?.addEventListener('click', saveTool);
+document.getElementById('btn-tool-copy')    ?.addEventListener('click', ()=>copyToClipboard(document.getElementById('tool-code-area').value));
+document.getElementById('tf-icon')          ?.addEventListener('input', updateIconPreview);
+document.getElementById('tf-key')           ?.addEventListener('input', e=>{
+  const k=e.target.value.trim().toLowerCase();
+  e.target.classList.toggle('err',!!(k&&_isNewTool&&USED_KEYS_BASE.has(k)));
+});
+document.getElementById('tool-code-area')   ?.addEventListener('input', ()=>{
+  if (document.getElementById('tool-validation').textContent) showValidation(validateTool());
+});
+
+// ══════════════════════════════════════════════════════════════
+// ALGORITHMS
+// ══════════════════════════════════════════════════════════════
+
+async function loadAlgorithmList() {
+  const listEl=document.getElementById('algo-list');
+  listEl.innerHTML='<div style="padding:8px;font-size:11px;color:var(--text-2)"><span class="spin"></span></div>';
+  const res=await window.electronAPI?.readDir(appPath('algorithms'));
+  if (!res?.ok) { listEl.innerHTML=`<div style="padding:8px;font-size:11px;color:var(--danger)">Error: ${escHtml(res?.error)}</div>`; return; }
+  const jsFiles=res.entries.filter(e=>!e.isDir&&e.name.endsWith('.js'));
+  listEl.innerHTML='';
+  jsFiles.forEach(f=>{
+    const el=document.createElement('div');
+    el.className='algo-item'; el.dataset.name=f.name; el.textContent=f.name;
+    el.addEventListener('click',()=>loadAlgorithm(f.name,el));
+    listEl.appendChild(el);
+  });
+}
+
+async function loadAlgorithm(filename,clickedEl) {
+  document.querySelectorAll('.algo-item').forEach(i=>i.classList.remove('active'));
+  clickedEl?.classList.add('active');
+  const fullPath=appPath(`algorithms/${filename}`);
+  const res=await window.electronAPI?.readFile(fullPath);
+  document.getElementById('algo-filename').textContent=`algorithms/${filename}`;
+  if (res?.ok) {
+    document.getElementById('algo-code').value=res.data;
+    document.getElementById('btn-algo-apply').disabled=false;
+    document.getElementById('btn-algo-copy').disabled=false;
+    document.getElementById('btn-algo-test').disabled=false;
+  } else {
+    document.getElementById('algo-code').value=`// Error: ${res?.error}`;
+    document.getElementById('btn-algo-apply').disabled=true;
+    document.getElementById('btn-algo-test').disabled=true;
+  }
+  document.getElementById('algo-test-output').textContent='// Test output…';
+  document.getElementById('algo-test-output').style.color='';
+}
+
+document.getElementById('btn-algo-apply')?.addEventListener('click', async ()=>{
+  const fn=document.getElementById('algo-filename').textContent.replace('algorithms/','');
+  if (!fn||fn==='Select algorithm…') { showToast('No algorithm selected','warn'); return; }
+  const res=await window.electronAPI?.writeFile(appPath(`algorithms/${fn}`),document.getElementById('algo-code').value);
+  if (res?.ok) showToast(`✓ Saved: ${fn}`,'ok'); else showToast(`✗ ${res?.error}`,'err');
+});
+document.getElementById('btn-algo-copy')?.addEventListener('click', ()=>copyToClipboard(document.getElementById('algo-code').value));
+document.getElementById('btn-algo-test')?.addEventListener('click', ()=>{
+  const code=document.getElementById('algo-code').value;
+  const out =document.getElementById('algo-test-output');
+  out.style.color='';
+  try {
+    const logs=[];
+    const mc={log:(...a)=>logs.push('[LOG] '+a.join(' ')),warn:(...a)=>logs.push('[WARN] '+a.join(' ')),error:(...a)=>logs.push('[ERR] '+a.join(' '))};
+    const stripped=code.replace(/^import\s+.*$/gm,'// (import)').replace(/^export\s+(default\s+)?/gm,'const _exp_=');
+    try { new Function('Math','console',stripped)(Math,mc); } catch(e) { logs.push('[ERR] '+e.message); }
+    out.textContent=logs.length?logs.join('\n'):'(no console output)';
+    out.style.color=logs.some(l=>l.startsWith('[ERR]'))?'var(--danger)':'var(--success)';
+  } catch(e) { out.textContent=`✗ ${e.message}`; out.style.color='var(--danger)'; }
+});
+
+// ══════════════════════════════════════════════════════════════
+// PLUGINS
+// ══════════════════════════════════════════════════════════════
+
+const _plugins={};
+document.getElementById('btn-plugin-install')?.addEventListener('click', ()=>{
+  const code=document.getElementById('plugin-paste-area').value.trim();
+  const status=document.getElementById('plugin-status');
+  if (!code) { showToast('Paste plugin code first','warn'); return; }
+  try {
+    const blob=new Blob([code],{type:'application/javascript'});
+    const url=URL.createObjectURL(blob);
+    import(url).then(mod=>{
+      const plugin=mod.default;
+      if (!plugin?.name) throw new Error('Plugin must export default {name, onInstall}');
+      _plugins[plugin.name]={plugin,enabled:true,code};
+      renderPluginList();
+      status.textContent=`✓ Plugin "${plugin.name}" installed`;
+      showToast(`✓ Plugin "${plugin.name}" installed`,'ok');
+    }).catch(e=>{ status.textContent=`✗ ${e.message}`; showToast(`✗ ${e.message}`,'err'); });
+  } catch(e) { status.textContent=`✗ ${e.message}`; showToast(`✗ ${e.message}`,'err'); }
+});
+
+function renderPluginList() {
+  const items=document.getElementById('plugin-items');
+  const entries=Object.entries(_plugins);
+  if (!entries.length) { items.innerHTML='<div style="font-size:11px;color:var(--text-2);padding:16px 10px">No plugins installed.</div>'; return; }
+  items.innerHTML=entries.map(([name,{enabled}])=>`
+    <div class="plugin-item">
+      <span class="plugin-name">${escHtml(name)}</span>
+      <span class="plugin-toggle ${enabled?'on':'off'}" data-name="${escHtml(name)}">${enabled?'●':'○'}</span>
+    </div>`).join('');
+  document.querySelectorAll('.plugin-toggle').forEach(btn=>{
+    btn.addEventListener('click',()=>{ const p=_plugins[btn.dataset.name]; if(p){p.enabled=!p.enabled;renderPluginList();} });
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// AI CONTEXT
+// ══════════════════════════════════════════════════════════════
+
+const AI_SOURCE_DIRS=[
+  {label:'Root',   files:['main.js','preload.js','package.json']},
+  {label:'renderer/', subdir:'renderer'},
+  {label:'tools/',    subdir:'tools'},
+  {label:'algorithms/', subdir:'algorithms'},
+  {label:'dev-panel/',  subdir:'dev-panel'},
+];
+let _aiFileEntries=[];
+
+async function loadAiFileList() {
+  const listEl=document.getElementById('ai-file-list');
+  listEl.innerHTML='<div style="padding:10px;font-size:11px;color:var(--text-2)"><span class="spin"></span></div>';
+  _aiFileEntries=[];
+  const fragments=[];
+  for (const group of AI_SOURCE_DIRS) {
+    const entries=[];
+    if (group.files) {
+      group.files.forEach(f=>entries.push({path:appPath(f),rel:f}));
+    } else {
+      const res=await window.electronAPI?.readDir(appPath(group.subdir));
+      if (res?.ok) res.entries.filter(e=>!e.isDir&&/\.(js|json|html|css)$/.test(e.name)).forEach(e=>entries.push({path:appPath(`${group.subdir}/${e.name}`),rel:`${group.subdir}/${e.name}`}));
+    }
+    if (!entries.length) continue;
+    const sec=document.createElement('div'); sec.className='ai-section-header'; sec.textContent=group.label;
+    fragments.push(sec);
+    for (const entry of entries) {
+      const row=document.createElement('div'); row.className='ai-file-row';
+      const cb=document.createElement('input'); cb.type='checkbox'; cb.dataset.path=entry.path; cb.dataset.rel=entry.rel;
+      cb.addEventListener('change',()=>{ row.classList.toggle('checked',cb.checked); updateAiCount(); });
+      const lbl=document.createElement('span'); lbl.className='ai-file-label'; lbl.textContent=entry.rel; lbl.title=entry.path;
+      row.appendChild(cb); row.appendChild(lbl);
+      row.addEventListener('click',e=>{ if(e.target!==cb){cb.checked=!cb.checked;cb.dispatchEvent(new Event('change'));} });
+      _aiFileEntries.push({path:entry.path,rel:entry.rel,cb});
+      fragments.push(row);
+    }
+  }
+  listEl.innerHTML='';
+  fragments.forEach(el=>listEl.appendChild(el));
+  updateAiCount();
+}
+
+function updateAiCount() {
+  const n=_aiFileEntries.filter(e=>e.cb.checked).length;
+  const el=document.getElementById('ai-selected-count');
+  if (el) el.textContent=`${n} / ${_aiFileEntries.length} files selected`;
+}
+
+document.getElementById('btn-ai-select-all') ?.addEventListener('click',()=>{ _aiFileEntries.forEach(e=>{e.cb.checked=true;e.cb.closest('.ai-file-row')?.classList.add('checked');}); updateAiCount(); });
+document.getElementById('btn-ai-select-none')?.addEventListener('click',()=>{ _aiFileEntries.forEach(e=>{e.cb.checked=false;e.cb.closest('.ai-file-row')?.classList.remove('checked');}); updateAiCount(); });
+document.getElementById('btn-ai-refresh')    ?.addEventListener('click', loadAiFileList);
+
+document.getElementById('btn-ai-generate')?.addEventListener('click', async ()=>{
+  const selected=_aiFileEntries.filter(e=>e.cb.checked);
+  if (!selected.length) { showToast('Select at least one file','warn'); return; }
+  const statusEl=document.getElementById('ai-status');
+  const outputEl=document.getElementById('ai-output');
+  const countEl =document.getElementById('ai-char-count');
+  const ctxTxt  =document.getElementById('ai-context')?.value?.trim()||'';
+  const reqTxt  =document.getElementById('ai-request')?.value?.trim()||'';
+  statusEl.textContent=`Reading ${selected.length} files…`;
+  const D='='.repeat(64);
+  const parts=[];
+  if (ctxTxt) parts.push(`${D}\nPROJECT CONTEXT\n${D}\n${ctxTxt}`);
+  parts.push(`${D}\nSOURCE FILES (${selected.length} files)\n${D}`);
+  for (const entry of selected) {
+    const res=await window.electronAPI?.readFile(entry.path);
+    parts.push(`\n// FILE: ${entry.rel}\n// ${'-'.repeat(entry.rel.length+8)}\n${res?.ok?res.data:`// ERROR: ${res?.error}`}`);
+  }
+  parts.push(`\n${D}\nREQUESTED CHANGE\n${D}\n${reqTxt||'[Describe what you want modified here]'}`);
+  const prompt=parts.join('\n');
+  outputEl.value=prompt;
+  countEl.textContent=`${prompt.length.toLocaleString()} chars`;
+  statusEl.textContent=`✓ Prompt ready — ${selected.length} files · ${prompt.length.toLocaleString()} chars`;
+  showToast(`✓ Prompt built: ${prompt.length.toLocaleString()} chars`,'ok');
+});
+
+document.getElementById('btn-ai-copy')?.addEventListener('click',()=>{
+  const text=document.getElementById('ai-output')?.value;
+  if (!text?.trim()) { showToast('Generate a prompt first','warn'); return; }
+  copyToClipboard(text);
+});
+document.getElementById('btn-ai-export-txt')?.addEventListener('click',()=>{
+  const text=document.getElementById('ai-output')?.value;
+  if (!text?.trim()) { showToast('Generate a prompt first','warn'); return; }
+  downloadText(text,`ai-prompt-${Date.now()}.txt`);
+  showToast('✓ Downloaded','ok');
+});
+document.getElementById('btn-ai-export-all')?.addEventListener('click', async ()=>{
+  const statusEl=document.getElementById('ai-status');
+  statusEl.textContent='Collecting all project files…';
+  const allDirs=[
+    {subdir:null,files:['main.js','preload.js','package.json']},
+    {subdir:'renderer'},{subdir:'tools'},{subdir:'algorithms'},{subdir:'dev-panel'},
+  ];
+  const parts=[`${'#'.repeat(64)}\n# ISLAMIC GEOMETRIC DESIGNER — Full Project Export\n# Generated: ${new Date().toISOString()}\n${'#'.repeat(64)}\n`];
+  let totalFiles=0;
+  const D='='.repeat(64);
+  for (const group of allDirs) {
+    let entries=[];
+    if (group.files) entries=group.files.map(f=>({path:appPath(f),rel:f}));
+    else {
+      const res=await window.electronAPI?.readDir(appPath(group.subdir));
+      if (res?.ok) entries=res.entries.filter(e=>!e.isDir&&/\.(js|json|html|css|md)$/.test(e.name)).map(e=>({path:appPath(`${group.subdir}/${e.name}`),rel:`${group.subdir}/${e.name}`}));
+    }
+    for (const entry of entries) {
+      const res=await window.electronAPI?.readFile(entry.path);
+      if (res?.ok) { parts.push(`${D}\n// FILE: ${entry.rel}\n${D}\n${res.data}`); totalFiles++; }
+    }
+  }
+  const combined=parts.join('\n\n');
+  downloadText(combined,`islamic-designer-full-export-${Date.now()}.txt`);
+  statusEl.textContent=`✓ Exported ${totalFiles} files`;
+  showToast(`✓ Full project exported: ${totalFiles} files`,'ok');
+});
+document.getElementById('ai-output')?.addEventListener('input',()=>{
+  const n=document.getElementById('ai-output').value.length;
+  const el=document.getElementById('ai-char-count');
+  if (el) el.textContent=`${n.toLocaleString()} chars`;
+});
+
+
+// ══════════════════════════════════════════════════════════════
+// NEW FILE / NEW FOLDER / RENAME
+// ══════════════════════════════════════════════════════════════
+
+// ─── Modal helpers ───
+let _niMode     = 'file';   // 'file' | 'folder' | 'rename'
+let _niBasePath = '';        // المجلد الذي سيُنشأ فيه الملف/المجلد
+let _niOldPath  = '';        // المسار القديم عند إعادة التسمية
+let _niCallback = null;
+
+function openNewItemModal(mode, basePath, oldName) {
+  _niMode     = mode;
+  _niBasePath = basePath;
+  _niOldPath  = oldName ? basePath + '/' + oldName.split(/[/\\]/).pop() : '';
+
+  const modal    = document.getElementById('new-item-modal');
+  const titleEl  = document.getElementById('new-item-title');
+  const subEl    = document.getElementById('new-item-subtitle');
+  const inputEl  = document.getElementById('new-item-input');
+  const hintEl   = document.getElementById('new-item-hint');
+
+  const relBase  = basePath.replace(_appRoot,'').replace(/^[/\\]/,'') || '(root)';
+
+  if (mode === 'file') {
+    titleEl.textContent = 'New File';
+    subEl.textContent   = 'Inside: ' + relBase;
+    inputEl.value       = '';
+    inputEl.placeholder = 'filename.js';
+  } else if (mode === 'folder') {
+    titleEl.textContent = 'New Folder';
+    subEl.textContent   = 'Inside: ' + relBase;
+    inputEl.value       = '';
+    inputEl.placeholder = 'folder-name';
+  } else if (mode === 'rename') {
+    titleEl.textContent = 'Rename';
+    subEl.textContent   = 'In: ' + relBase;
+    inputEl.value       = oldName;
+    inputEl.placeholder = oldName;
+  }
+
+  hintEl.textContent = '';
+  inputEl.classList.remove('err');
+  modal.classList.add('show');
+  setTimeout(() => { inputEl.focus(); inputEl.select(); }, 50);
+}
+
+function closeNewItemModal() {
+  document.getElementById('new-item-modal').classList.remove('show');
+}
+
+async function confirmNewItem() {
+  const inputEl = document.getElementById('new-item-input');
+  const hintEl  = document.getElementById('new-item-hint');
+  const value   = inputEl.value.trim();
+
+  // ─── Validation ───
+  if (!value) {
+    inputEl.classList.add('err');
+    hintEl.style.color = 'var(--danger)';
+    hintEl.textContent = 'Name cannot be empty';
+    return;
+  }
+  // No slashes allowed in name
+  if (/[/\\]/.test(value)) {
+    inputEl.classList.add('err');
+    hintEl.style.color = 'var(--danger)';
+    hintEl.textContent = 'Name cannot contain / or \\';
+    return;
+  }
+
+  const newPath = _niBasePath.replace(/[/\\]$/,'') + '/' + value;
+
+  if (_niMode === 'file') {
+    // Create empty file
+    const res = await window.electronAPI?.writeFile(newPath, '');
+    if (res?.ok) {
+      showToast(`✓ Created: ${value}`, 'ok');
+      closeNewItemModal();
+      await refreshFileTree();
+      // Open the new file in editor
+      await loadFile(newPath, value);
+      // Switch to code tab
+      document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+      document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+      document.querySelector('[data-tab="code"]')?.classList.add('active');
+      document.getElementById('tab-code')?.classList.add('active');
+    } else {
+      inputEl.classList.add('err');
+      hintEl.style.color = 'var(--danger)';
+      hintEl.textContent = '✗ ' + (res?.error || 'Could not create file');
+    }
+
+  } else if (_niMode === 'folder') {
+    // Create folder
+    const res = await window.electronAPI?.mkdir(newPath);
+    if (res?.ok) {
+      showToast(`✓ Created folder: ${value}`, 'ok');
+      closeNewItemModal();
+      await refreshFileTree();
+    } else {
+      inputEl.classList.add('err');
+      hintEl.style.color = 'var(--danger)';
+      hintEl.textContent = '✗ ' + (res?.error || 'Could not create folder');
+    }
+
+  } else if (_niMode === 'rename') {
+    // Rename
+    const oldPath = _niOldPath || (_niBasePath + '/' + inputEl.placeholder);
+    if (newPath === oldPath) { closeNewItemModal(); return; }
+    const res = await window.electronAPI?.rename(oldPath, newPath);
+    if (res?.ok) {
+      showToast(`✓ Renamed to: ${value}`, 'ok');
+      // If renamed file was open in editor, update path
+      if (_currentFilePath === oldPath) {
+        _currentFilePath = newPath;
+        document.getElementById('code-filename').textContent = value;
+      }
+      closeNewItemModal();
+      await refreshFileTree();
+    } else {
+      inputEl.classList.add('err');
+      hintEl.style.color = 'var(--danger)';
+      hintEl.textContent = '✗ ' + (res?.error || 'Could not rename');
+    }
+  }
+}
+
+// ─── Modal event listeners ───
+document.getElementById('ni-ok')?.addEventListener('click', confirmNewItem);
+document.getElementById('ni-cancel')?.addEventListener('click', closeNewItemModal);
+document.getElementById('new-item-modal')?.addEventListener('click', e=>{
+  if (e.target===document.getElementById('new-item-modal')) closeNewItemModal();
+});
+document.getElementById('new-item-input')?.addEventListener('keydown', e=>{
+  if (e.key==='Enter')  confirmNewItem();
+  if (e.key==='Escape') closeNewItemModal();
+  // Clear error on typing
+  e.target.classList.remove('err');
+  document.getElementById('new-item-hint').textContent='';
+});
+
+// ─── Toolbar buttons ───
+document.getElementById('btn-ftree-new-file')?.addEventListener('click', ()=>{
+  openNewItemModal('file', _appRoot);
+});
+document.getElementById('btn-ftree-new-folder')?.addEventListener('click', ()=>{
+  openNewItemModal('folder', _appRoot);
+});
+
+// ─── Context menu: New File / New Folder / Rename ───
+document.getElementById('ctx-new-file')?.addEventListener('click', ()=>{
+  const base = _ctxTargetIsDir ? _ctxTargetPath : _ctxTargetParentPath;
+  hideCtxMenu();
+  openNewItemModal('file', base);
+});
+document.getElementById('ctx-new-folder')?.addEventListener('click', ()=>{
+  const base = _ctxTargetIsDir ? _ctxTargetPath : _ctxTargetParentPath;
+  hideCtxMenu();
+  openNewItemModal('folder', base);
+});
+document.getElementById('ctx-rename')?.addEventListener('click', ()=>{
+  const targetPath = _ctxTargetPath;
+  const parentPath = _ctxTargetIsDir
+    ? targetPath.split(/[/\\]/).slice(0,-1).join('/')
+    : _ctxTargetParentPath;
+  const oldName = targetPath.split(/[/\\]/).pop();
+  hideCtxMenu();
+  openNewItemModal('rename', parentPath, oldName);
+});
+
+// ─── Inline rename on double-click (bonus UX) ───
+document.getElementById('file-tree-body')?.addEventListener('dblclick', e=>{
+  const fileEl = e.target.closest('.ftree-file');
+  if (!fileEl) return;
+  const filePath   = fileEl.dataset.path;
+  const parentPath = filePath.split(/[/\\]/).slice(0,-1).join('/');
+  const oldName    = filePath.split(/[/\\]/).pop();
+  openNewItemModal('rename', parentPath, oldName);
+});
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+
+async function init() {
+  await initAppRoot();
+  await loadPastLogs();
+  await refreshFileTree();
+  await loadAlgorithmList();
+  await loadToolList();
+  await loadAiFileList();
+}
+
+init();
+
+</script>
+</body>
+</html>

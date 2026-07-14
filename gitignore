@@ -1,0 +1,34 @@
+# ── Dependencies ──
+node_modules/
+
+# ── Build output ──
+dist/
+build/
+out/
+
+# ── OS files ──
+.DS_Store
+Thumbs.db
+
+# ── Logs ──
+*.log
+npm-debug.log*
+
+# ── Environment ──
+.env
+.env.local
+
+# ── Editor ──
+.vscode/
+.idea/
+*.swp
+
+# ── Personal / working design files ──
+# Personal .igd files should not be committed. If you want to
+# ship example/demo patterns, put them in an examples/ folder
+# and uncomment the line below.
+*.igd
+# !examples/*.igd
+
+# ── Export helper file (used to send project context to Claude) ──
+_export_for_claude.txt

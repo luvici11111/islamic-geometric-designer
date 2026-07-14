@@ -1,0 +1,28 @@
+{
+  "name": "islamic-geometric-designer",
+  "version": "1.0.0",
+  "description": "Professional Islamic Geometric Art Design Tool",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron . --disable-gpu --no-sandbox",    "dev": "electron . --dev",
+    "build-win": "electron-builder --win",
+    "build-android": "echo 'Use browser mode for Android'"
+  },
+  "dependencies": {
+    "paper": "^0.12.17"
+  },
+  "devDependencies": {
+    "electron": "^22.3.27",
+    "electron-builder": "^24.0.0"
+  },
+  "build": {
+    "appId": "com.islamicdesigner.app",
+    "productName": "Islamic Geometric Designer",
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
